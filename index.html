@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LoopBox</title>
+<meta name="claude:search" content="A pocket groovebox for phones: a 16-step drum sequencer, a melody grid with synth sounds, live finger-drumming pads, a soundboard of friends' caricatures that play funny voice messages, and a microphone loop station for layering guitar. Styled like a teal hardware drum machine with orange pads.">
+<meta name="theme-color" content="#0f3a41">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="splash">
+  <div class="sp-in">
+    <div id="spFaces" class="sp-faces"></div>
+    <h1 id="spTitle">LoopBox</h1>
+    <p id="spDedica"></p>
+    <button id="start" class="big">Accendi</button>
+    <p id="spLoad" class="dim"></p>
+    <p class="dim small">Alza il volume. Su iPhone togli il silenzioso.</p>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="row">
+      <h1 id="title">LoopBox</h1>
+      <div class="bpm">
+        <button id="bpmDown" class="sq" aria-label="BPM meno">&minus;</button>
+        <button id="tap" class="bpmv" aria-label="Tap tempo"><output id="bpmOut">120</output><small>BPM · tap</small></button>
+        <button id="bpmUp" class="sq" aria-label="BPM più">+</button>
+      </div>
+      <button id="play" class="play" aria-label="Play">
+        <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg viewBox="0 0 24 24" class="i-stop"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+      </button>
+    </div>
+    <div class="row">
+      <span class="lbl">Filtro</span>
+      <input type="range" id="filter" min="-100" max="100" value="0" aria-label="Filtro DJ">
+    </div>
+    <div id="leds" class="leds"></div>
+  </header>
+
+  <main>
+    <!-- BEAT -->
+    <section id="tab-beat" class="tab">
+      <div class="bar">
+        <select id="preset" aria-label="Preset">
+          <option value="">Preset…</option>
+        </select>
+        <label class="sw">Swing <input type="range" id="swing" min="0" max="60" value="0"></label>
+      </div>
+      <div id="tracks" class="tracks"></div>
+      <div class="bar tools">
+        <select id="voxSel" aria-label="Vocale della traccia"></select>
+        <button id="mute" class="chip">Muto</button>
+        <button id="clearTrk" class="chip">Svuota</button>
+      </div>
+      <div id="grid" class="grid16"></div>
+    </section>
+
+    <!-- MELODIA -->
+    <section id="tab-mel" class="tab">
+      <div id="melInst" class="seg"></div>
+      <div class="bar">
+        <select id="root" aria-label="Tonalità"></select>
+        <select id="scale" aria-label="Scala"></select>
+        <button id="clearMel" class="chip">Svuota</button>
+      </div>
+      <div class="seg pages">
+        <button data-p="0">Passi 1–8</button><button data-p="1">Passi 9–16</button>
+      </div>
+      <div id="mgrid" class="mgrid"></div>
+    </section>
+
+    <!-- PAD -->
+    <section id="tab-pad" class="tab">
+      <div id="dpads" class="pads"></div>
+      <div id="padInst" class="seg"></div>
+      <div id="keys" class="keys"></div>
+      <label class="tog"><input type="checkbox" id="padRec"> <span>Registra nel beat mentre suoni</span></label>
+    </section>
+
+    <!-- AMICI -->
+    <section id="tab-amici" class="tab">
+      <div class="bar">
+        <h2>Gli amici</h2>
+        <button id="random" class="chip acc">A caso!</button>
+      </div>
+      <div id="friends" class="friends"></div>
+      <p class="dim small">Con il beat in play i vocali partono a tempo. Per metterli nel pattern usa le tracce Voce 1 e Voce 2 in Beat.</p>
+    </section>
+
+    <!-- LOOP -->
+    <section id="tab-loop" class="tab">
+      <div class="seg" id="loopBars">
+        <button data-b="1">1 battuta</button><button data-b="2">2 battute</button><button data-b="4">4 battute</button>
+      </div>
+      <button id="recBtn" class="recbtn"><span class="dot"></span><span id="recTxt">REC</span><i id="recProg"></i></button>
+      <p id="loopStatus" class="status">Premi REC: parte 1 battuta di conteggio, poi registra il loop.</p>
+      <ul id="layers" class="layers"></ul>
+      <div class="opts">
+        <label class="tog"><input type="checkbox" id="metro"> <span>Metronomo</span></label>
+        <div class="latrow">
+          <span>Compensa ritardo</span>
+          <input type="range" id="lat" min="0" max="500" value="150" aria-label="Compensazione ritardo">
+          <output id="latOut">150 ms</output>
+          <button id="calib" class="chip">Calibra</button>
+        </div>
+      </div>
+      <p class="dim small">Tip: tieni il telefono vicino alla chitarra. Calibra una volta (senza cuffie, volume alto): misura il ritardo del telefono così i loop vanno a tempo.</p>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-tab="beat"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Beat</button>
+    <button data-tab="mel"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke-width="2.2"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Melodia</button>
+    <button data-tab="pad"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><circle cx="7" cy="17" r="4"/><circle cx="17" cy="17" r="4"/></svg>Pad</button>
+    <button data-tab="amici"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="7"/><circle cx="9.5" cy="9" r="1.3" fill="#0b2c32"/><circle cx="14.5" cy="9" r="1.3" fill="#0b2c32"/><path d="M8.5 12.5q3.5 3.5 7 0" fill="none" stroke="#0b2c32" stroke-width="1.6"/><path d="M4 23q8-8 16 0z"/></svg>Amici</button>
+    <button data-tab="loop"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" fill="none" stroke-width="2.4"/><path d="M19 2v6h-6zM5 22v-6h6z"/></svg>Loop</button>
+  </nav>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="amici.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
