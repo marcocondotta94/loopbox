@@ -50,7 +50,7 @@ function applyPreset(s, k) {
 function defState() {
   const s = { bpm: 120, swing: 0, tracks: {}, mute: {}, vox: { v1: '0:0', v2: AMICI.length > 1 ? '1:0' : '0:0' },
     mel: { inst: 'bass', root: 9, scale: 'minpent', grid: [] }, sel: 'kick', tab: 'beat', page: 0,
-    loopBars: 2, lat: null, padInst: 'pluck', metro: false };
+    loopBars: 2, lat: null, padInst: 'pluck', metro: false, tune: false, tuneAmt: 100 };
   applyPreset(s, 'house');
   return s;
 }
@@ -167,12 +167,13 @@ function synth(t, midi, inst, dur) {
 }
 function playClip(key, t, v = 1) {
   const c = CLIPS[key]; if (!c) return 0;
-  const s = ctx.createBufferSource(); s.buffer = c.buf;
+  const buf = (S.tune && c.tuned) || c.buf;
+  const s = ctx.createBufferSource(); s.buffer = buf;
   const g = ctx.createGain(); g.gain.value = v;
   s.connect(g).connect(voxBus);
   const ds = ctx.createGain(); ds.gain.value = 0.15; g.connect(ds).connect(dSend);
   s.start(t); track(s);
-  return c.buf.duration;
+  return buf.duration;
 }
 function click(t, hi) { tone(t, 'square', hi ? 1800 : 1200, hi ? 1800 : 1200, 0.01, 0.04, 0.25, synthBus); }
 function trigger(id, t) {
@@ -229,6 +230,97 @@ async function loadClips(onProg) {
     CLIPS[`${i}:${j}`] = { buf, a: i, j };
     onProg(++done, all.length);
   }));
+}
+
+/* ---------------- autotune ---------------- */
+// Pitch detection (YIN on a 4x downsampled copy) + TD-PSOLA pitch shift,
+// snapping each frame to the nearest note of the key/scale chosen in Melodia.
+function detectF0(x, sr, hop) {
+  const D = 4, ds = new Float32Array(Math.floor(x.length / D));
+  for (let i = 0; i < ds.length; i++) { let a = 0; for (let k = 0; k < D; k++) a += x[i * D + k]; ds[i] = a / D; }
+  const dsr = sr / D, W = Math.round(dsr * 0.032), minL = Math.floor(dsr / 900), maxL = Math.ceil(dsr / 70);
+  const nF = Math.ceil(x.length / hop), f0 = new Float32Array(nF), d = new Float32Array(maxL + 1);
+  let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
+  for (let f = 0; f < nF; f++) {
+    const st = Math.floor(f * hop / D) - (W >> 1);
+    if (st < 0 || st + W + maxL >= ds.length) continue;
+    let en = 0; for (let i = 0; i < W; i++) en += ds[st + i] * ds[st + i];
+    if (Math.sqrt(en / W) < peak * 0.04) continue;          // silence / breath
+    let run = 0; d[0] = 1;
+    for (let l = 1; l <= maxL; l++) {
+      let a = 0; for (let i = 0; i < W; i++) { const v = ds[st + i] - ds[st + i + l]; a += v * v; }
+      run += a; d[l] = run ? a * l / run : 1;
+    }
+    let best = -1;
+    for (let l = minL; l < maxL; l++) if (d[l] < 0.2 && d[l] <= d[l + 1]) { best = l; break; }
+    if (best < 0) continue;
+    const a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c;
+    const lag = best + (den ? (a - c) / (2 * den) : 0);
+    f0[f] = dsr / lag;
+  }
+  // median of 5 to kill octave glitches
+  const out = new Float32Array(nF);
+  for (let f = 0; f < nF; f++) {
+    if (!f0[f]) continue;
+    const w = []; for (let k = -2; k <= 2; k++) if (f0[f + k]) w.push(f0[f + k]);
+    w.sort((p, q) => p - q); out[f] = w[w.length >> 1];
+  }
+  return out;
+}
+function snapRatio(f, amt) {
+  const m = 69 + 12 * Math.log2(f / 440), sc = SCALE[S.mel.scale].s, root = S.mel.root;
+  let best = m, dist = 99;
+  for (let o = -1; o <= 10; o++) for (const iv of sc) {
+    const n = root + iv + 12 * o, dd = Math.abs(n - m);
+    if (dd < dist) { dist = dd; best = n; }
+  }
+  return 2 ** ((best - m) * amt / 12);
+}
+function autotune(buf, amt) {
+  const sr = buf.sampleRate, n = buf.length, x = new Float32Array(n);
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels; }
+  const hop = 256, f0 = detectF0(x, sr, hop);
+  const fr = i => f0[Math.min(f0.length - 1, Math.max(0, Math.floor(i / hop)))];
+  const per = i => { const f = fr(i); return f ? sr / f : sr * 0.008; };
+  const marks = []; for (let t = 0; t < n; t += per(t)) marks.push(Math.round(t));
+  const y = new Float32Array(n), ws = new Float32Array(n);
+  let ts = 0, k = 0;
+  while (ts < n) {
+    while (k + 1 < marks.length && marks[k + 1] <= ts) k++;
+    const ta = (k + 1 < marks.length && marks[k + 1] - ts < ts - marks[k]) ? marks[k + 1] : marks[k];
+    const f = fr(ta), T = Math.round(per(ta)), r = f ? snapRatio(f, amt) : 1, c = Math.round(ts);
+    for (let i = -T; i < T; i++) {
+      const a = ta + i, o = c + i; if (a < 0 || a >= n || o < 0 || o >= n) continue;
+      const w = 0.5 - 0.5 * Math.cos(Math.PI * (i + T) / T);
+      y[o] += x[a] * w; ws[o] += w;
+    }
+    ts += T / r;
+  }
+  for (let i = 0; i < n; i++) y[i] = ws[i] > 0.3 ? y[i] / ws[i] : y[i] / 0.3;
+  const nb = ctx.createBuffer(1, n, sr); nb.getChannelData(0).set(y);
+  return tidy(nb);
+}
+if (/[?&]debug\b/.test(location.search)) window.__lb = { autotune, detectF0, S, get ctx() { return ctx; } };
+let tuneSig = '', tuneJob = 0;
+async function retune() {
+  if (!ctx || !S.tune) return;
+  const sig = [S.mel.root, S.mel.scale, S.tuneAmt].join();
+  if (sig === tuneSig) return;
+  tuneSig = sig; const job = ++tuneJob, keys = Object.keys(CLIPS);
+  for (const c of keys.map(k => CLIPS[k])) c.tuned = null;
+  let done = 0;
+  for (const k of keys) {
+    await new Promise(r => setTimeout(r, 0));
+    if (job !== tuneJob) return;
+    CLIPS[k].tuned = autotune(CLIPS[k].buf, S.tuneAmt / 100);
+    $('tuneInfo').textContent = `Intono i vocali… ${++done}/${keys.length}`;
+  }
+  tuneInfoUI();
+}
+function tuneInfoUI() {
+  $('tuneBtn').classList.toggle('on', S.tune);
+  $('tuneBtn').setAttribute('aria-pressed', S.tune);
+  $('tuneInfo').textContent = S.tune ? `Intonati su ${NOTE[S.mel.root]} ${SCALE[S.mel.scale].n} (si cambia in Melodia)` : 'Spento: vocali originali';
 }
 
 /* ---------------- sequencer ---------------- */
@@ -513,6 +605,7 @@ function renderMel() {
     for (let c = 0; c < 8; c++) { const s = S.page * 8 + c; h += `<button class="mc ${S.mel.grid[d][s] ? 'x' : ''} ${s % 4 === 0 ? 'beat' : ''}" data-d="${d}" data-s="${s}" aria-label="Nota ${d + 1} passo ${s + 1}"></button>`; }
   }
   $('mgrid').innerHTML = h;
+  if (S.tune && ctx) { retune(); tuneInfoUI(); }
   if (curStep >= 0 && playing) showStep(curStep);
   save();
 }
@@ -604,6 +697,10 @@ $('friends').addEventListener('pointerdown', e => {
     speak(i, j);
   }
 });
+$('tuneBtn').addEventListener('click', () => { S.tune = !S.tune; save(); tuneInfoUI(); retune(); if (S.tune) toast('Autotune acceso'); });
+$('tuneAmt').value = S.tuneAmt;
+let tuneT;
+$('tuneAmt').addEventListener('input', e => { S.tuneAmt = +e.target.value; save(); clearTimeout(tuneT); tuneT = setTimeout(retune, 250); });
 $('random').addEventListener('click', () => {
   const i = Math.floor(Math.random() * AMICI.length), j = Math.floor(Math.random() * AMICI[i].vocali.length);
   speak(i, j);
@@ -639,6 +736,7 @@ $('start').addEventListener('click', async () => {
   try {
     initAudio();
     await loadClips((d, n) => { $('spLoad').textContent = `Carico i vocali ${d}/${n}`; });
+    tuneInfoUI(); retune();
   } catch (e) { console.error(e); $('spLoad').textContent = 'Errore audio: ' + e.message; b.disabled = false; return; }
   if (S.lat == null) S.lat = Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000 + 60);
   $('lat').value = S.lat; latUI();

@@ -96,6 +96,11 @@
         <h2>Gli amici</h2>
         <button id="random" class="chip acc">A caso!</button>
       </div>
+      <div class="tune">
+        <button id="tuneBtn" class="tunebtn" aria-pressed="false"><span class="led"></span>Autotune</button>
+        <label class="sw">Intensità <input type="range" id="tuneAmt" min="20" max="100" value="100"></label>
+        <p id="tuneInfo" class="dim small">Spento: vocali originali</p>
+      </div>
       <div id="friends" class="friends"></div>
       <p class="dim small">Con il beat in play i vocali partono a tempo. Per metterli nel pattern usa le tracce Voce 1 e Voce 2 in Beat.</p>
     </section>
