@@ -10,34 +10,43 @@ LoopBox è il regalo di Secret Santa per **Schiosse**: una groovebox per smartph
 
 - Le 15 caricature, fatte con Gemini, sono in `amici/<nome>.webp`: ritagliate tonde su fondo trasparente, 400 px. In `amici.js` c'è per primo Schiosse, il festeggiato (richiesta di Marco), poi gli altri in ordine alfabetico: Biggie, Della, Fabri, Fracca, Goat, Ivano, Marciotto, Mbare, Renato, Seba, Ser, Strippola, Tasso, Vongola. Commit `91aeac7` e `b865125`, già online.
 - La schermata iniziale mostra tutti gli amici in cerchio, con Schiosse (`festeggiato: true` in `amici.js`) grande al centro. Commit `91aeac7`.
-- Schiosse ha tre vocali, ritagliati dal suo vocale WhatsApp del 19 dicembre (`Download/WhatsApp Audio 2026-12-19 at 19.44.48.ogg`, 27 s):
+- **Vocali veri** (tagliati dai vocali WhatsApp di Marco del 19 dicembre, in `Download/`). Il numero è quello del pulsante; il primo è anche quello che parte toccando la faccia. I titoli in `amici.js` non si vedono più nell'app (vedi sotto), servono solo da promemoria.
 
-  | Pulsante | File | Tratto del vocale (s) | Cosa dice |
-  |---|---|---|---|
-  | Mi merito tutti gli insulti | `amici/schiosse-insulti.mp3` | 6,72–8,85 | "mi merito tutti gli insulti del mondo" |
-  | Sono un coglione | `amici/schiosse-lo-so.mp3` | 5,06–6,62 | "Io lo so che sono un coglione" |
-  | …e sono un coglione | `amici/schiosse-e-sono.mp3` | 23,87–26,02 | "e sono un coglione" |
+  | Amico | Vocali, in ordine |
+  |---|---|
+  | Schiosse | 1 "mi merito tutti gli insulti del mondo" · 2 "io lo so che sono un coglione" · 3 "e sono un coglione" · 4 "sono il solito rincoglionito" |
+  | Fabri | 1, 2, 3: suoni senza parole (whisper non trova niente), tagliato solo il silenzio iniziale |
+  | Fracca | 1 "Ma Areo, sveglia!" |
+  | Goat | 1 "TE!" (urlo) · 2 "Sì o no?" |
+  | Ivano | 1 "Dai!" (urlo) · 2 verso tipo "ciao" · 3 "Areo ma quindia" · 4 verso · 5 "TE!" (urlo) · 6 verso. Marco ha chiesto i tre versi alternati, mai consecutivi |
+  | Ser | 1 "…dovresti semplicemente andare a fare nel culo, basta" · 2 "ma che testa di cazzo devi avere" · 3 suono senza parole |
+  | Strippola | 1 "Diocan!", vocale intero |
+  | Tasso | 1 "no sta tanto rompar i coioni" (dialetto: whisper non lo capisce, taglio scelto sulle pause) |
 
-  Marco ha chiesto di tenere solo le parti in cui Schiosse si auto insulta. Il pezzo degli insulti all'inizio comprendeva tutta la frase (5,06–8,85); Marco ha chiesto di tenere solo "mi merito tutti gli insulti del mondo" e di metterlo per primo: è quello che parte toccando la faccia, ed è anche il vocale predefinito della traccia Voce 1 del beat (`0:0`).
-- Ora l'app ricontrolla col server ogni vocale quando lo carica (`fetch(v.file, { cache: 'no-cache' })` in `app.js`). Prima un vocale cambiato poteva restare quello vecchio, preso dalla cache del browser, anche ricaricando con Ctrl+F5: è successo a Marco con il pezzo "Mi merito".
+  Gli altri (Biggie, Della, Marciotto, Mbare, Renato, Seba, Vongola) hanno ancora un solo "Vocale 1" con la vocina finta (`file: null`).
+- **Nella scheda Amici i pulsanti dei vocali mostrano solo il numero** (1, 2, 3…), non il titolo; anche il fumetto mentre parla mostra il numero (nascosto se l'amico ha un solo vocale). Nel menu dei vocali del Beat c'è "Nome 1", "Nome 2"… (`vocName` in `app.js`). Richiesta di Marco.
+- **Un vocale alla volta**: un vocale fatto partire a mano (faccia, numero, casuale, anteprima nel Beat) ferma quello che stava suonando (`solo` e `quiet` in `app.js`). Le tracce Voce 1 e Voce 2 del beat invece si possono ancora sovrapporre: se Marco vuole, si estende anche a loro.
+- L'app ricontrolla col server ogni vocale quando lo carica (`fetch(v.file, { cache: 'no-cache' })` in `app.js`), così un vocale cambiato non resta quello vecchio nella cache del browser.
 
-Vocali di Schiosse, ordine e correzione della cache: commit `83bca96`, già online. Documenti e strumenti: commit `13d4753`.
+Online: vocali di Schiosse e correzione della cache (commit `83bca96`), documenti e strumenti (`13d4753`), tutto il resto con il commit di fine sessione del 19 dicembre sera.
 
 ## Prossimo passo
 
-1. **Marco deve verificare il pezzo "Mi merito tutti gli insulti"**: dopo la correzione della cache non l'ha ancora riascoltato. Si avvia il server (`python strumenti/server.py`), si apre http://localhost:8765, si preme Accendi e si va su Amici. Se l'attacco è troppo brusco, anticipare l'inizio di qualche centesimo: da 6,70 in giù si sente la "e" di prima.
-2. **I vocali degli altri amici.** Per ora hanno un solo "Vocale 1" con la vocina finta (`file: null`). Marco li scarica da WhatsApp nei Download. Per ogni vocale servono l'amico, quali frasi tenere e il titolo del pulsante. Procedura qui sotto.
+1. **I vocali degli amici che non li hanno ancora** (elenco sopra). Marco li scarica da WhatsApp nei Download e dice di chi sono e cosa tenere. Procedura qui sotto.
+2. Nei Download restano vocali lunghi non usati (19 dicembre, 20.06–20.31 e 22.04, 22.13): Marco ne ha già preso dei pezzi, gli altri non li ha assegnati.
 
 ## Come si preparano i vocali
 
 1. `python strumenti/vocali.py trascrivi "<vocale.ogg>"` stampa il testo, l'inizio e la fine di ogni parola e gli intervalli di silenzio.
 2. Si sceglie il taglio: l'inizio e la fine vanno dentro un silenzio, o almeno nel punto più basso fra due parole. I tempi di whisper sono approssimativi di qualche centesimo.
 3. `python strumenti/vocali.py taglia "<vocale.ogg>" <inizio> <fine> amici/<nome>-<breve>.mp3` taglia il pezzo e lo ritrascrive. Se la ritrascrizione mostra parole in più (es. una "e" all'inizio), si sposta il taglio e si ripete.
-4. Si aggiunge il pezzo in `amici.js`: `{ titolo: '<scritta sul pulsante>', file: 'amici/<nome>-<breve>.mp3' }`.
+4. Si aggiunge il pezzo in `amici.js`: `{ titolo: '<promemoria>', file: 'amici/<nome>-<breve>.mp3' }`. L'ordine nell'elenco è il numero del pulsante.
 
 Cose da sapere:
 - Claude non può ascoltare l'audio: tutto passa dalla trascrizione. Su un pezzo corto whisper può capire male parole che nel vocale intero capiva bene (ha sentito "mi marito" invece di "mi merito"), quindi il controllo finale lo fa Marco ascoltando.
-- L'app toglie da sola il silenzio ai bordi e normalizza il volume (`tidy` in `app.js`), quindi non serve farlo nel file.
+- L'app toglie da sola il silenzio ai bordi e normalizza il volume (`tidy` in `app.js`), ma Marco preferisce che il file parta già da dove inizia il suono: quando chiede di togliere il silenzio iniziale, si parte un paio di centesimi prima del suono e si lascia la fine.
+- Spesso prima della voce c'è un rumore basso (respiro, telefono): Marco vuole che il pezzo parta dalla parola, non dal rumore. Per distinguerli serve guardare volume e centroide spettrale ogni 10–20 ms (numpy su `vocali.leggi`): la voce o la "s" hanno un salto netto di volume o di frequenza.
+- Sui versi e sugli urli senza parole whisper inventa frasi ("Sottotitoli a cura di…", "Ciao!", "TURN!"): i tagli si fanno guardando il volume.
 - Si usa mp3, perché i `.opus` di WhatsApp non vanno su tutti gli iPhone.
 - I pezzi corti (1-4 s) funzionano meglio nel beat (tracce Voce 1 e Voce 2).
 

@@ -116,11 +116,12 @@ select{height:44px;border-radius:12px;background:var(--panel);border:0;padding:0
 .fr.talk .mouth{animation:talk .1s infinite alternate;transform-origin:50px 76px;transform-box:view-box}
 .fr .nm{font-family:Bungee,sans-serif;font-size:17px;text-align:center;line-height:1.1}
 .fr .clips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
-.fr .clips button{font-size:12.5px;padding:7px 10px;border-radius:99px;background:var(--deep);min-height:34px}
+.fr .clips button{font-size:15px;font-weight:700;padding:7px 10px;min-width:40px;border-radius:99px;background:var(--deep);min-height:34px}
 .fr .clips button.on{background:var(--yel);color:var(--deep)}
 .bub{position:absolute;left:8px;right:8px;bottom:8px;background:var(--ink);color:var(--deep);font-size:13px;font-weight:700;border-radius:10px;padding:5px 8px;text-align:center;
   opacity:0;transform:translateY(6px);transition:.15s}
 .fr.talk .bub{opacity:1;transform:none}
+.bub:empty{display:none}
 @keyframes wob{from{transform:rotate(-2.5deg) scale(1.02)}to{transform:rotate(2.5deg) scale(1.04)}}
 @keyframes talk{from{transform:scaleY(.3)}to{transform:scaleY(1.6)}}
 

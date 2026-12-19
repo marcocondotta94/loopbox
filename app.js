@@ -172,7 +172,7 @@ function playClip(key, t, v = 1) {
   const g = ctx.createGain(); g.gain.value = v;
   s.connect(g).connect(voxBus);
   const ds = ctx.createGain(); ds.gain.value = 0.15; g.connect(ds).connect(dSend);
-  s.start(t); track(s);
+  s.start(t); track(s); playClip.src = s;
   return buf.duration;
 }
 function click(t, hi) { tone(t, 'square', hi ? 1800 : 1200, hi ? 1800 : 1200, 0.01, 0.04, 0.25, synthBus); }
@@ -554,8 +554,9 @@ $('preset').addEventListener('change', e => {
 });
 $('swing').value = S.swing;
 $('swing').addEventListener('input', e => { S.swing = +e.target.value; save(); });
-function clipLabel(k) { const c = k.split(':'), a = AMICI[c[0]]; return a ? `${a.nome} · ${a.vocali[c[1]]?.titolo || ''}` : '—'; }
-$('voxSel').innerHTML = AMICI.flatMap((a, i) => a.vocali.map((v, j) => `<option value="${i}:${j}">${esc(a.nome)} · ${esc(v.titolo)}</option>`)).join('');
+const vocName = (a, j) => a.vocali.length > 1 ? `${a.nome} ${j + 1}` : a.nome;  // i titoli dei vocali non si mostrano: solo il numero
+function clipLabel(k) { const c = k.split(':'), a = AMICI[c[0]]; return a ? vocName(a, +c[1]) : '—'; }
+$('voxSel').innerHTML = AMICI.flatMap((a, i) => a.vocali.map((v, j) => `<option value="${i}:${j}">${esc(vocName(a, j))}</option>`)).join('');
 function renderBeat() {
   $('tracks').innerHTML = TRACKS.map(t => `<button class="trk ${t.id === S.sel ? 'on' : ''} ${S.mute[t.id] ? 'muted' : ''}" data-t="${t.id}" style="--c:${t.c}">
     <b>${t.vox ? esc(AMICI[S.vox[t.id].split(':')[0]]?.nome || t.n) : t.n}</b><i>${S.tracks[t.id].map(v => `<u class="${v ? 'x' : ''}"></u>`).join('')}</i></button>`).join('');
@@ -673,19 +674,27 @@ function renderFriends() {
   $('friends').innerHTML = AMICI.map((a, i) => `<div class="fr" data-i="${i}" style="--c:${FCOL[i % FCOL.length]}">
     <button class="ph${a.foto ? ' img' : ''}" data-i="${i}" aria-label="Fai parlare ${esc(a.nome)}">${pic(a, i)}<span class="bub"></span></button>
     <div class="nm">${esc(a.nome)}</div>
-    ${a.vocali.length > 1 ? `<div class="clips">${a.vocali.map((v, j) => `<button data-i="${i}" data-j="${j}">${esc(v.titolo)}</button>`).join('')}</div>` : ''}
+    ${a.vocali.length > 1 ? `<div class="clips">${a.vocali.map((v, j) => `<button data-i="${i}" data-j="${j}">${j + 1}</button>`).join('')}</div>` : ''}
   </div>`).join('');
+}
+let solo = null;  // il vocale fatto partire a mano: ne suona uno alla volta
+function quiet(card) {
+  clearTimeout(card._t); card.classList.remove('talk');
+  card.querySelectorAll('.clips button').forEach(b => b.classList.remove('on'));
 }
 function speak(i, j) {
   if (!ctx) return;
-  const t = nextStepTime(), dur = playClip(`${i}:${j}`, t);
+  const t = nextStepTime();
+  if (solo) { try { solo.src.stop(t); } catch (e) { } if (solo.card) quiet(solo.card); }
+  const dur = playClip(`${i}:${j}`, t);
   const card = $('friends').querySelector(`.fr[data-i="${i}"]`);
+  solo = { src: playClip.src, card };
   if (!card) return;
-  card.querySelector('.bub').textContent = AMICI[i].vocali[j].titolo;
+  card.querySelector('.bub').textContent = AMICI[i].vocali.length > 1 ? j + 1 : '';
   card.querySelectorAll('.clips button').forEach((b, k) => b.classList.toggle('on', k === j));
   card.classList.add('talk');
   clearTimeout(card._t);
-  card._t = setTimeout(() => { card.classList.remove('talk'); card.querySelectorAll('.clips button').forEach(b => b.classList.remove('on')); }, ((t - ctx.currentTime) + dur) * 1000 + 80);
+  card._t = setTimeout(() => quiet(card), ((t - ctx.currentTime) + dur) * 1000 + 80);
 }
 $('friends').addEventListener('pointerdown', e => {
   const c = e.target.closest('.clips button'), ph = e.target.closest('.ph');
