@@ -26,9 +26,11 @@ LoopBox è il regalo di Secret Santa per **Schiosse**: una groovebox per smartph
   Gli altri (Biggie, Della, Marciotto, Mbare, Renato, Seba, Vongola) hanno ancora un solo "Vocale 1" con la vocina finta (`file: null`).
 - **Nella scheda Amici i pulsanti dei vocali mostrano solo il numero** (1, 2, 3…), non il titolo; anche il fumetto mentre parla mostra il numero (nascosto se l'amico ha un solo vocale). Nel menu dei vocali del Beat c'è "Nome 1", "Nome 2"… (`vocName` in `app.js`). Richiesta di Marco.
 - **Un vocale alla volta**: un vocale fatto partire a mano (faccia, numero, casuale, anteprima nel Beat) ferma quello che stava suonando (`solo` e `quiet` in `app.js`). Le tracce Voce 1 e Voce 2 del beat invece si possono ancora sovrapporre: se Marco vuole, si estende anche a loro.
+- **Volume dei vocali** (Marco: sopra la base non si sentivano). `tidy` in `app.js` porta il volume medio della voce a circa -12 dB (non più il picco), con un limitatore sui picchi e al massimo +12 dB: prima i vocali andavano da -10 a -21 dB, ora quasi tutti -12/-13 (i suoni di Fabri -15/-16, per il tetto). In più, quando un amico parla a mano, batteria, synth e loop scendono di circa 7 dB e poi risalgono (`duck`); le tracce Voce del beat no, per non far pompare il ritmo.
+- **Melodia**: i nomi delle note a sinistra della griglia sono tasti che fanno sentire la nota senza scriverla. Marco aveva chiesto una tastiera stile FL Studio, poi ha preferito tenere le 8 righe della scala per semplicità.
 - L'app ricontrolla col server ogni vocale quando lo carica (`fetch(v.file, { cache: 'no-cache' })` in `app.js`), così un vocale cambiato non resta quello vecchio nella cache del browser.
 
-Online: vocali di Schiosse e correzione della cache (commit `83bca96`), documenti e strumenti (`13d4753`), tutto il resto con il commit di fine sessione del 19 dicembre sera.
+Online: vocali di Schiosse e correzione della cache (commit `83bca96`), documenti e strumenti (`13d4753`), vocali degli amici, numeri e un vocale alla volta (`41f11d7`), volume e tasti delle note con il commit successivo.
 
 ## Prossimo passo
 

@@ -80,7 +80,7 @@ function initAudio() {
   out = ctx.createGain(); out.gain.value = 0.95;
   filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 20000; filt.Q.value = 0.7;
   filt.connect(comp).connect(out).connect(ctx.destination);
-  const bus = v => { const g = ctx.createGain(); g.gain.value = v; g.connect(filt); return g; };
+  const bus = v => { const g = ctx.createGain(); g.gain.value = v; g.base = v; g.connect(filt); return g; };
   drumBus = bus(0.9); synthBus = bus(0.55); voxBus = bus(0.9); loopBus = bus(1);
   delay = ctx.createDelay(2);
   const fb = ctx.createGain(); fb.gain.value = 0.35;
@@ -211,10 +211,25 @@ function tidy(b) {
   while (st < en && Math.abs(ch[st]) < thr) st++;
   while (en > st && Math.abs(ch[en]) < thr) en--;
   st = Math.max(0, st - pad); en = Math.min(ch.length, en + pad * 10);
-  const nb = ctx.createBuffer(b.numberOfChannels, Math.max(1, en - st), b.sampleRate), k = 0.9 / peak;
+  const n = Math.max(1, en - st), nb = ctx.createBuffer(b.numberOfChannels, n, b.sampleRate);
+  // volume: si porta il volume medio della voce (finestre di 50 ms con suono) a -12 dB, non il picco,
+  // così tutti i vocali suonano forti uguali sopra la base; al massimo +12 dB oltre la normalizzazione sul picco
+  const fr = Math.floor(b.sampleRate * 0.05), rms = [];
+  for (let i = st; i + fr <= en; i += fr) { let q = 0; for (let j = i; j < i + fr; j++) q += ch[j] * ch[j]; rms.push(Math.sqrt(q / fr)); }
+  const top = Math.max(...rms, 0), act = rms.filter(r => r > top * 0.1);
+  const level = act.length ? Math.sqrt(act.reduce((x, r) => x + r * r, 0) / act.length) : peak;
+  const k = Math.min(0.25 / level, 4 * 0.9 / peak);
+  // limitatore: guadagno che scende in anticipo (5 ms) prima dei picchi e risale piano (80 ms), tetto 0.95
+  const lim = new Float32Array(n), la = Math.floor(b.sampleRate * 0.005), rel = 1 / (b.sampleRate * 0.08);
+  for (let i = 0; i < n; i++) {
+    let a = 0; for (let c = 0; c < b.numberOfChannels; c++) a = Math.max(a, Math.abs(b.getChannelData(c)[st + i]));
+    lim[i] = Math.min(1, 0.95 / (a * k || 1e-9));
+  }
+  for (let i = n - 2; i >= 0; i--) lim[i] = Math.min(lim[i], lim[i + 1] + 1 / la);
+  for (let i = 1; i < n; i++) lim[i] = Math.min(lim[i], lim[i - 1] + rel);
   for (let c = 0; c < b.numberOfChannels; c++) {
     const src = b.getChannelData(c), dst = nb.getChannelData(c);
-    for (let i = 0; i < dst.length; i++) dst[i] = src[st + i] * k;
+    for (let i = 0; i < n; i++) dst[i] = src[st + i] * k * lim[i];
   }
   return nb;
 }
@@ -602,7 +617,7 @@ function renderMel() {
   [...document.querySelectorAll('.pages button')].forEach((b, i) => b.classList.toggle('on', i === S.page));
   let h = '';
   for (let d = 7; d >= 0; d--) {
-    h += `<div class="ml">${NOTE[noteOf(d) % 12]}</div>`;
+    h += `<button class="ml ${d % SCALE[S.mel.scale].s.length === 0 ? 'root' : ''}" data-d="${d}" aria-label="Suona ${NOTE[noteOf(d) % 12]}">${NOTE[noteOf(d) % 12]}</button>`;
     for (let c = 0; c < 8; c++) { const s = S.page * 8 + c; h += `<button class="mc ${S.mel.grid[d][s] ? 'x' : ''} ${s % 4 === 0 ? 'beat' : ''}" data-d="${d}" data-s="${s}" aria-label="Nota ${d + 1} passo ${s + 1}"></button>`; }
   }
   $('mgrid').innerHTML = h;
@@ -610,6 +625,11 @@ function renderMel() {
   if (curStep >= 0 && playing) showStep(curStep);
   save();
 }
+$('mgrid').addEventListener('pointerdown', e => {  // il nome della nota a sinistra la fa sentire, senza scriverla
+  const b = e.target.closest('.ml'); if (!b || !ctx) return;
+  e.preventDefault(); flash(b);
+  synth(ctx.currentTime, noteOf(+b.dataset.d), S.mel.inst, 0.35);
+});
 $('mgrid').addEventListener('click', e => {
   const b = e.target.closest('.mc'); if (!b) return;
   const d = +b.dataset.d, s = +b.dataset.s, r = S.mel.grid[d];
@@ -682,11 +702,19 @@ function quiet(card) {
   clearTimeout(card._t); card.classList.remove('talk');
   card.querySelectorAll('.clips button').forEach(b => b.classList.remove('on'));
 }
+function duck(t, dur) {  // mentre parla un amico la base si abbassa (-7 dB) e poi risale
+  for (const b of [drumBus, synthBus, loopBus]) {
+    b.gain.cancelScheduledValues(t);
+    b.gain.setTargetAtTime(b.base * 0.45, t, 0.02);
+    b.gain.setTargetAtTime(b.base, t + dur, 0.15);
+  }
+}
 function speak(i, j) {
   if (!ctx) return;
   const t = nextStepTime();
   if (solo) { try { solo.src.stop(t); } catch (e) { } if (solo.card) quiet(solo.card); }
   const dur = playClip(`${i}:${j}`, t);
+  if (dur) duck(t, dur);
   const card = $('friends').querySelector(`.fr[data-i="${i}"]`);
   solo = { src: playClip.src, card };
   if (!card) return;
