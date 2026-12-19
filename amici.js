@@ -13,7 +13,12 @@ window.CONFIG = {
   dedica: 'Buon Secret Santa! Fai un beat, metti in loop la chitarra e fai parlare gli amici.',
 };
 
-window.AMICI = [   // in ordine alfabetico
+window.AMICI = [   // prima il festeggiato, poi gli altri in ordine alfabetico
+  { nome: 'Schiosse', foto: 'amici/schiosse.webp', festeggiato: true, vocali: [
+    { titolo: 'Mi merito tutti gli insulti', file: 'amici/schiosse-insulti.mp3' },
+    { titolo: 'Sono un coglione', file: 'amici/schiosse-lo-so.mp3' },
+    { titolo: '…e sono un coglione', file: 'amici/schiosse-e-sono.mp3' },
+  ]},
   { nome: 'Biggie', foto: 'amici/biggie.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
@@ -39,9 +44,6 @@ window.AMICI = [   // in ordine alfabetico
     { titolo: 'Vocale 1', file: null },
   ]},
   { nome: 'Renato', foto: 'amici/renato.webp', vocali: [
-    { titolo: 'Vocale 1', file: null },
-  ]},
-  { nome: 'Schiosse', foto: 'amici/schiosse.webp', festeggiato: true, vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
   { nome: 'Seba', foto: 'amici/seba.webp', vocali: [

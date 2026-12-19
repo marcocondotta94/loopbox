@@ -225,7 +225,7 @@ async function loadClips(onProg) {
   let done = 0;
   await Promise.all(all.map(async ([i, j, v]) => {
     let buf;
-    if (v.file) { try { buf = tidy(await decode(await (await fetch(v.file)).arrayBuffer())); } catch (e) { console.warn('vocale non caricato', v.file, e); } }
+    if (v.file) { try { buf = tidy(await decode(await (await fetch(v.file, { cache: 'no-cache' })).arrayBuffer())); } catch (e) { console.warn('vocale non caricato', v.file, e); } }
     if (!buf) buf = await gibberish(i * 13 + j * 5 + 1);
     CLIPS[`${i}:${j}`] = { buf, a: i, j };
     onProg(++done, all.length);
