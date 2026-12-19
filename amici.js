@@ -38,6 +38,9 @@ window.AMICI = [   // in ordine alfabetico
   { nome: 'Mbare', foto: 'amici/mbare.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
+  { nome: 'Renato', foto: 'amici/renato.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
   { nome: 'Schiosse', foto: 'amici/schiosse.webp', festeggiato: true, vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
@@ -48,6 +51,9 @@ window.AMICI = [   // in ordine alfabetico
     { titolo: 'Vocale 1', file: null },
   ]},
   { nome: 'Strippola', foto: 'amici/strippola.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Tasso', foto: 'amici/tasso.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
   { nome: 'Vongola', foto: 'amici/vongola.webp', vocali: [
