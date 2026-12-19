@@ -21,13 +21,12 @@ LoopBox è il regalo di Secret Santa per **Schiosse**: una groovebox per smartph
   Marco ha chiesto di tenere solo le parti in cui Schiosse si auto insulta. Il pezzo degli insulti all'inizio comprendeva tutta la frase (5,06–8,85); Marco ha chiesto di tenere solo "mi merito tutti gli insulti del mondo" e di metterlo per primo: è quello che parte toccando la faccia, ed è anche il vocale predefinito della traccia Voce 1 del beat (`0:0`).
 - Ora l'app ricontrolla col server ogni vocale quando lo carica (`fetch(v.file, { cache: 'no-cache' })` in `app.js`). Prima un vocale cambiato poteva restare quello vecchio, preso dalla cache del browser, anche ricaricando con Ctrl+F5: è successo a Marco con il pezzo "Mi merito".
 
-**Non ancora in git** (aspetta l'ok di Marco per commit e push): i tre vocali di Schiosse, Schiosse per primo in `amici.js`, la correzione della cache in `app.js`, `strumenti/`, `docs/` e `CLAUDE.md`.
+Vocali di Schiosse, ordine e correzione della cache: commit `83bca96`, già online. Documenti e strumenti: commit `13d4753`.
 
 ## Prossimo passo
 
 1. **Marco deve verificare il pezzo "Mi merito tutti gli insulti"**: dopo la correzione della cache non l'ha ancora riascoltato. Si avvia il server (`python strumenti/server.py`), si apre http://localhost:8765, si preme Accendi e si va su Amici. Se l'attacco è troppo brusco, anticipare l'inizio di qualche centesimo: da 6,70 in giù si sente la "e" di prima.
-2. Commit e push dei vocali di Schiosse, se Marco è d'accordo.
-3. **I vocali degli altri amici.** Per ora hanno un solo "Vocale 1" con la vocina finta (`file: null`). Marco li scarica da WhatsApp nei Download. Per ogni vocale servono l'amico, quali frasi tenere e il titolo del pulsante. Procedura qui sotto.
+2. **I vocali degli altri amici.** Per ora hanno un solo "Vocale 1" con la vocina finta (`file: null`). Marco li scarica da WhatsApp nei Download. Per ogni vocale servono l'amico, quali frasi tenere e il titolo del pulsante. Procedura qui sotto.
 
 ## Come si preparano i vocali
 
