@@ -3,8 +3,9 @@
 // =====================================================================
 //  - titolo / dedica: testo della schermata iniziale
 //  - AMICI: un elemento per amico.
-//      foto:   percorso dell'immagine (es. 'amici/luca.jpg'); null = faccina disegnata
+//      foto:   percorso dell'immagine (es. 'amici/luca.webp', meglio tonda su fondo trasparente); null = faccina disegnata
 //      vocali: elenco di clip. file = percorso mp3; null = vocina finta (segnaposto)
+//      festeggiato: true = il destinatario del regalo, grande al centro della schermata iniziale
 // =====================================================================
 
 window.CONFIG = {
@@ -12,25 +13,44 @@ window.CONFIG = {
   dedica: 'Buon Secret Santa! Fai un beat, metti in loop la chitarra e fai parlare gli amici.',
 };
 
-window.AMICI = [
-  { nome: 'Amico 1', foto: null, vocali: [
-    { titolo: 'Vocale 1', file: null },
-    { titolo: 'Vocale 2', file: null },
-  ]},
-  { nome: 'Amico 2', foto: null, vocali: [
+window.AMICI = [   // in ordine alfabetico
+  { nome: 'Biggie', foto: 'amici/biggie.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
-  { nome: 'Amico 3', foto: null, vocali: [
-    { titolo: 'Vocale 1', file: null },
-    { titolo: 'Vocale 2', file: null },
-  ]},
-  { nome: 'Amico 4', foto: null, vocali: [
+  { nome: 'Della', foto: 'amici/della.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
-  { nome: 'Amico 5', foto: null, vocali: [
+  { nome: 'Fabri', foto: 'amici/fabri.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
-  { nome: 'Amico 6', foto: null, vocali: [
+  { nome: 'Fracca', foto: 'amici/fracca.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Goat', foto: 'amici/goat.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Ivano', foto: 'amici/ivano.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Marciotto', foto: 'amici/marciotto.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Mbare', foto: 'amici/mbare.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Schiosse', foto: 'amici/schiosse.webp', festeggiato: true, vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Seba', foto: 'amici/seba.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Ser', foto: 'amici/ser.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Strippola', foto: 'amici/strippola.webp', vocali: [
+    { titolo: 'Vocale 1', file: null },
+  ]},
+  { nome: 'Vongola', foto: 'amici/vongola.webp', vocali: [
     { titolo: 'Vocale 1', file: null },
   ]},
 ];

@@ -671,7 +671,7 @@ const pic = (a, i) => a.foto ? `<img src="${esc(a.foto)}" alt="${esc(a.nome)}">`
 const nextClip = AMICI.map(() => 0);
 function renderFriends() {
   $('friends').innerHTML = AMICI.map((a, i) => `<div class="fr" data-i="${i}" style="--c:${FCOL[i % FCOL.length]}">
-    <button class="ph" data-i="${i}" aria-label="Fai parlare ${esc(a.nome)}">${pic(a, i)}<span class="bub"></span></button>
+    <button class="ph${a.foto ? ' img' : ''}" data-i="${i}" aria-label="Fai parlare ${esc(a.nome)}">${pic(a, i)}<span class="bub"></span></button>
     <div class="nm">${esc(a.nome)}</div>
     ${a.vocali.length > 1 ? `<div class="clips">${a.vocali.map((v, j) => `<button data-i="${i}" data-j="${j}">${esc(v.titolo)}</button>`).join('')}</div>` : ''}
   </div>`).join('');
@@ -729,7 +729,15 @@ $('layers').addEventListener('input', e => {
 /* splash + boot */
 document.title = CFG.titolo;
 $('title').textContent = CFG.titolo; $('spTitle').textContent = CFG.titolo; $('spDedica').textContent = CFG.dedica;
-$('spFaces').innerHTML = AMICI.slice(0, 5).map((a, i) => `<div style="--c:${FCOL[i % FCOL.length]}">${pic(a, i)}</div>`).join('');
+{ // tutti gli amici in cerchio, il festeggiato grande al centro
+  const fi = AMICI.findIndex(a => a.festeggiato), ring = AMICI.map((a, i) => i).filter(i => i !== fi);
+  const rs = Math.min(19, 73.6 * Math.sin(Math.PI / Math.max(ring.length, 2)));   // diametro in % del cerchio, senza sovrapposizioni
+  const face1 = (i, cls, s, x, y, d) => `<div class="${cls}" style="--c:${FCOL[i % FCOL.length]};--s:${s}%;left:${x}%;top:${y}%;animation-delay:${d}s">${pic(AMICI[i], i)}</div>`;
+  $('spFaces').innerHTML = ring.map((i, k) => {
+    const an = -Math.PI / 2 + 2 * Math.PI * k / ring.length;
+    return face1(i, '', rs, 50 + 40 * Math.cos(an), 50 + 40 * Math.sin(an), -k * 0.27);
+  }).join('') + (fi >= 0 ? face1(fi, 'star', 40, 50, 50, 0) : '');
+}
 $('start').addEventListener('click', async () => {
   const b = $('start'); if (b.disabled) return;
   b.disabled = true;

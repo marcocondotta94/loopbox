@@ -110,6 +110,7 @@ select{height:44px;border-radius:12px;background:var(--panel);border:0;padding:0
 .fr{background:var(--panel);border-radius:18px;padding:10px 10px 12px;display:grid;gap:8px;justify-items:center;--c:var(--acc)}
 .fr .ph{width:100%;aspect-ratio:1;border-radius:14px;background:var(--c);overflow:hidden;position:relative;display:block;transition:transform .1s}
 .fr .ph img,.fr .ph svg{width:100%;height:100%;object-fit:cover;display:block}
+.fr .ph.img{background:none}
 .fr .ph:active{transform:scale(.96)}
 .fr.talk .ph{animation:wob .18s infinite alternate}
 .fr.talk .mouth{animation:talk .1s infinite alternate;transform-origin:50px 76px;transform-box:view-box}
@@ -164,11 +165,12 @@ nav button.on{color:var(--yel);background:#ffffff0d}
   background:radial-gradient(circle at 50% 30%,#1a5a64,var(--bg) 70%)}
 #splash.gone{display:none}
 .sp-in{max-width:420px;display:grid;gap:14px;justify-items:center}
-.sp-faces{display:flex;justify-content:center;margin-bottom:6px}
-.sp-faces>*{width:74px;height:74px;border-radius:50%;overflow:hidden;margin:0 -9px;border:4px solid var(--bg);background:var(--c);animation:bob 1.6s ease-in-out infinite alternate}
-.sp-faces>*:nth-child(2n){animation-delay:-.8s}
+.sp-faces{position:relative;width:min(330px,84vw,46vh);aspect-ratio:1}
+.sp-faces>*{position:absolute;width:var(--s);aspect-ratio:1;margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);border-radius:50%;overflow:hidden;border:3px solid var(--bg);background:var(--c);animation:bob 1.6s ease-in-out infinite alternate}
+.sp-faces>.star{z-index:1;border:5px solid var(--yel);box-shadow:0 0 0 6px #ffd23f33,0 0 40px #ffd23f80;animation:star 2.4s ease-in-out infinite alternate}
+@keyframes star{from{transform:rotate(-3deg)}to{transform:scale(1.06) rotate(3deg)}}
 .sp-faces svg,.sp-faces img{width:100%;height:100%;object-fit:cover}
-@keyframes bob{to{transform:translateY(-8px)}}
+@keyframes bob{to{transform:translateY(-6px)}}
 #spTitle{font-size:48px;color:var(--yel)}
 #spDedica{font-size:17px;margin:0;max-width:34ch}
 .big{height:64px;padding:0 40px;border-radius:32px;background:var(--acc);color:#2a0f05;font:400 22px Bungee,sans-serif;box-shadow:0 5px 0 #b9411a}
