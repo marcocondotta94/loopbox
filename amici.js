@@ -61,7 +61,7 @@ window.AMICI = [   // prima il festeggiato, poi gli altri in ordine alfabetico
     { titolo: 'Vocale 1 (era Fabri 2)', file: 'amici/mbare-1.mp3' },
   ]},
   { nome: 'Renato', foto: 'amici/renato.webp', bocca: 'amici/renato-bocca.webp', vocali: [
-    { titolo: 'Vocale 1', file: null },
+    { titolo: 'Vocale 1', file: 'amici/renato-1.mp3' },
   ]},
   { nome: 'Seba', foto: 'amici/seba.webp', bocca: 'amici/seba-bocca.webp', vocali: [
     { titolo: 'Areo reffati', file: 'amici/seba-reffati.mp3' },

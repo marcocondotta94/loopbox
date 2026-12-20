@@ -20,7 +20,7 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
   | Schiosse | 1 "io lo so che sono un coglione" · 2 "mi merito tutti gli insulti del mondo" · 3 "e sono un coglione" · 4 "sono il solito rincoglionito" |
   | Biggie | 1 "Oh Giorgio" · 2 "smettila di fare il cretino in montagna" · 3 "datti una reffata va là" (partito dopo la "e" attaccata) |
   | Della | 1 "mi hai rotto i coglioni" · 2 "capisci?" |
-  | Fabri | 1, 2: suoni senza parole, tagliato solo il silenzio iniziale |
+  | Fabri | 1 "ma quanto ebete bisogna essere" · 2 suono senza parole · 3 "non so neanche come descriverti" · 4 suono senza parole (i suoni: tagliato solo il silenzio iniziale). L'1 e il 3 li ha aggiunti un'altra sessione il 20 dicembre alle 11:29 |
   | Fracca | 1 "Ma Areo, sveglia!" |
   | Goat | 1 "TE!" (urlo) · 2 "Sì o no?" |
   | Ivano | 1 "Dai!" (urlo) · 2 verso tipo "ciao" · 3 "Areo ma quindia" · 4 verso · 5 "TE!" (urlo) · 6 verso. I tre versi alternati, mai consecutivi (richiesta di Marco) |
@@ -32,8 +32,9 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
   | Vongola | 1 "oh ciao, no, ma sei mongolo?" · 2 "vai svegliati, oh" |
 
   | Mbare | 1: suono senza parole, era il vocale 2 di Fabri (spostato su richiesta di Marco) |
+  | Renato | 1: vocale intero, come chiesto da Marco (whisper non capisce il dialetto) |
 
-  Senza vocali (vocina finta, `file: null`): solo **Renato**.
+  Tutti i 15 amici hanno almeno un vocale vero: la vocina finta non si sente più.
 - **Nella scheda Fioi i pulsanti dei vocali mostrano solo il numero** (1, 2, 3…), non il titolo; anche il fumetto mentre parla mostra il numero (nascosto se l'amico ha un solo vocale). Nel menu dei vocali del Beat c'è "Nome 1", "Nome 2"… (`vocName` in `app.js`). Richiesta di Marco.
 - **Un vocale alla volta**: un vocale fatto partire a mano (faccia, numero, casuale, anteprima nel Beat) ferma quello che stava suonando (`solo` e `quiet` in `app.js`). Le tracce Voce 1 e Voce 2 del beat invece si possono ancora sovrapporre: se Marco vuole, si estende anche a loro.
 - **Volume dei vocali** (Marco: sopra la base non si sentivano). `tidy` in `app.js` porta il volume medio della voce a circa -12 dB (non più il picco), con un limitatore sui picchi e al massimo +12 dB: prima i vocali andavano da -10 a -21 dB, ora quasi tutti -12/-13 (i suoni di Fabri -15/-16, per il tetto). In più, quando un amico parla a mano, batteria e synth scendono di circa 7 dB e poi risalgono (`duck`); le tracce Voce del beat no, per non far pompare il ritmo.
@@ -53,7 +54,7 @@ Online: vocali di Schiosse e correzione della cache (commit `83bca96`), document
 
 ## Prossimo passo
 
-1. **Il vocale di Renato** (e magari uno vero per Mbare): Marco li scarica da WhatsApp nei Download e dice cosa tenere. Procedura qui sotto.
+1. **Magari un vocale con parole per Mbare**, e altri vocali se Marco ne trova: li scarica da WhatsApp nei Download e dice cosa tenere. Procedura qui sotto.
 2. Eventuali ritocchi chiesti da Marco ascoltando dal telefono (tagli, ordine, volume).
 3. Da decidere: "amici" nella dedica e nel preset "Remix degli amici" (vedi sopra); più suoni di batteria (Idee aperte).
 
