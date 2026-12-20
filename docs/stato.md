@@ -19,7 +19,7 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
   | Schiosse | 1 "io lo so che sono un coglione" · 2 "mi merito tutti gli insulti del mondo" · 3 "e sono un coglione" · 4 "sono il solito rincoglionito" |
   | Biggie | 1 "Oh Giorgio" · 2 "smettila di fare il cretino in montagna" · 3 "datti una reffata va là" (partito dopo la "e" attaccata) |
   | Della | 1 "mi hai rotto i coglioni" · 2 "capisci?" |
-  | Fabri | 1, 2, 3: suoni senza parole, tagliato solo il silenzio iniziale |
+  | Fabri | 1, 2: suoni senza parole, tagliato solo il silenzio iniziale |
   | Fracca | 1 "Ma Areo, sveglia!" |
   | Goat | 1 "TE!" (urlo) · 2 "Sì o no?" |
   | Ivano | 1 "Dai!" (urlo) · 2 verso tipo "ciao" · 3 "Areo ma quindia" · 4 verso · 5 "TE!" (urlo) · 6 verso. I tre versi alternati, mai consecutivi (richiesta di Marco) |
@@ -30,10 +30,15 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
   | Tasso | 1 "no sta tanto rompar i coioni" · 2 "tu parli così solo perché… ecco" |
   | Vongola | 1 "oh ciao, no, ma sei mongolo?" · 2 "vai svegliati, oh" |
 
-  Senza vocali (vocina finta, `file: null`): solo **Mbare** e **Renato**.
+  | Mbare | 1: suono senza parole, era il vocale 2 di Fabri (spostato su richiesta di Marco) |
+
+  Senza vocali (vocina finta, `file: null`): solo **Renato**.
 - **Nella scheda Fioi i pulsanti dei vocali mostrano solo il numero** (1, 2, 3…), non il titolo; anche il fumetto mentre parla mostra il numero (nascosto se l'amico ha un solo vocale). Nel menu dei vocali del Beat c'è "Nome 1", "Nome 2"… (`vocName` in `app.js`). Richiesta di Marco.
 - **Un vocale alla volta**: un vocale fatto partire a mano (faccia, numero, casuale, anteprima nel Beat) ferma quello che stava suonando (`solo` e `quiet` in `app.js`). Le tracce Voce 1 e Voce 2 del beat invece si possono ancora sovrapporre: se Marco vuole, si estende anche a loro.
 - **Volume dei vocali** (Marco: sopra la base non si sentivano). `tidy` in `app.js` porta il volume medio della voce a circa -12 dB (non più il picco), con un limitatore sui picchi e al massimo +12 dB: prima i vocali andavano da -10 a -21 dB, ora quasi tutti -12/-13 (i suoni di Fabri -15/-16, per il tetto). In più, quando un amico parla a mano, batteria, synth e loop scendono di circa 7 dB e poi risalgono (`duck`); le tracce Voce del beat no, per non far pompare il ritmo.
+- **La bocca si muove mentre parlano** (idea di Marco). Per ogni amico c'è una seconda immagine con la bocca aperta, `amici/<nome>-bocca.webp`, indicata in `amici.js` con `bocca:`; ce l'hanno tutti e 15. Nella scheda Fioi le due immagini si alternano seguendo il volume del vocale: aperta sulle sillabe, chiusa nelle pause e nei cali, e dopo 160 ms aperta si chiude un attimo (`envelope`, `mouth`, `lips` in `app.js`, ogni 40 ms). Nella schermata iniziale le facce restano ferme. Le immagini aperte le fa Marco con Gemini (Nano Banana) partendo dalla caricatura; procedura qui sotto.
+  - **Mbare**: la caricatura originale aveva già i denti, quindi Marco ha fatto anche una versione a bocca chiusa, che ora è `mbare.webp`.
+  - **Schiosse**: la versione che parla è diversa anche fuori dalla bocca (fungo in mano invece che fra i denti, occhi dritti), quindi si alterna l'immagine intera (`--tutta`): il fungo salta fra bocca e mano. A Marco va bene così. Se un giorno non gli piace: fare con Gemini la stessa immagine a bocca chiusa e usarla come `schiosse.webp`.
 - **Melodia**: i nomi delle note a sinistra della griglia sono tasti che fanno sentire la nota senza scriverla. Marco aveva chiesto una tastiera stile FL Studio, poi ha preferito tenere le 8 righe della scala per semplicità.
 - L'app ricontrolla col server ogni vocale quando lo carica (`fetch(v.file, { cache: 'no-cache' })` in `app.js`), così un vocale cambiato non resta quello vecchio nella cache del browser.
 
@@ -41,7 +46,7 @@ Online: vocali di Schiosse e correzione della cache (commit `83bca96`), document
 
 ## Prossimo passo
 
-1. **I vocali di Mbare e Renato**: Marco li scarica da WhatsApp nei Download e dice cosa tenere. Procedura qui sotto.
+1. **Il vocale di Renato** (e magari uno vero per Mbare): Marco li scarica da WhatsApp nei Download e dice cosa tenere. Procedura qui sotto.
 2. Eventuali ritocchi chiesti da Marco ascoltando dal telefono (tagli, ordine, volume).
 3. Da decidere: "amici" nella dedica e nel preset "Remix degli amici" (vedi sopra); più suoni di batteria (Idee aperte).
 
@@ -62,6 +67,13 @@ Cose da sapere:
 - Si usa mp3, perché i `.opus` di WhatsApp non vanno su tutti gli iPhone.
 - I pezzi corti (1-4 s) funzionano meglio nel beat (tracce Voce 1 e Voce 2).
 
+## Come si fa la bocca aperta
+
+1. Marco chiede a Gemini, allegando la caricatura attuale: "Stessa identica immagine, cambia solo la bocca: aperta come se stesse parlando. Non cambiare nient'altro." Gemini tiene il resto quasi al pixel.
+2. Le immagini scaricate si chiamano `Gemini_Generated_Image_<codice>.jpeg` o `Gemini_Generated_Image (<n>).jpeg` e non dicono di chi sono: si abbinano confrontandole con tutte le `amici/<nome>.webp` dopo averle allineate (funzione `cerchio` di `strumenti/bocca.py`, poi la quota di pixel diversi: sotto 0,1 è lui, gli altri stanno sopra 0,15). Capita che Marco scarichi due volte la stessa.
+3. `python strumenti/bocca.py "<immagine>" <nome>` scrive `amici/<nome>-bocca.webp` prendendo solo la zona della bocca, sfumata, e un'anteprima affiancata in `strumenti/anteprima-bocca.png` (ignorata da git): guardarla prima di dire che va bene. Con `--tutta` prende l'immagine intera, per quando Gemini ha cambiato altro (vedi Schiosse).
+4. In `amici.js` si aggiunge `bocca: 'amici/<nome>-bocca.webp'`.
+
 ## Idee aperte
 
 - **Più suoni di batteria, divisi per genere** (house, techno, hip hop, trap): Marco l'ha chiesto, la discussione è ferma alla prima domanda. Oggi ogni traccia ha un solo suono, sintetizzato dal codice (`DRUM` in `app.js`), e i preset cambiano solo il pattern. C'è da decidere:
@@ -72,4 +84,5 @@ Cose da sapere:
 
 - Su questo PC git non ha un'identità configurata. I commit usano lo stesso autore di quelli fatti nel cloud: `git -c user.name=LoopBox -c user.email=loopbox@users.noreply.github.com commit ...`. L'email di Marco non va nel repo, che è pubblico.
 - Verifica senza telefono: si apre Edge (o Chrome, `C:/Program Files/Google/Chrome/Application/chrome.exe`, quando Edge si sta aggiornando e non parte: succede, e il comando esce senza fare niente) senza interfaccia (`msedge --headless=new`), con la pagina dentro un iframe di 390 px. Il tutto si lancia da una pagina temporanea nella cartella del progetto, da cancellare dopo. Con `--screenshot` si fanno le schermate. Con `--virtual-time-budget=90000 --autoplay-policy=no-user-gesture-required --dump-dom` si può anche premere Accendi e registrare quali audio suonano. Senza iframe, la finestra senza interfaccia taglia il lato destro della pagina.
+- Nel browser senza interfaccia l'orologio audio (`ctx.currentTime`) resta a 0 e `requestAnimationFrame` non scatta: le animazioni legate all'audio non si vedono, si controllano le sequenze calcolate (es. `mouth(playClip.src.buffer)` dalla pagina di prova) e Marco guarda il risultato vero.
 - `app.js` è tutto dentro un blocco `{ ... }`. Le funzioni (es. `setTab`) sono raggiungibili da fuori, le costanti (`CLIPS`, `S`) no.

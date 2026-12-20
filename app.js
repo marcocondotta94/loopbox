@@ -688,11 +688,41 @@ function face(i) {
     <g class="mouth"><path d="M36 74 Q50 90 64 74Z" fill="#5a1a1a"/><path d="M40 75.5h20l-1.5 3h-17z" fill="#fff"/></g>
   </svg>`;
 }
-const pic = (a, i) => a.foto ? `<img src="${esc(a.foto)}" alt="${esc(a.nome)}">` : face(i);
+const pic = (a, i, bocca) => a.foto ? `<img src="${esc(a.foto)}" alt="${esc(a.nome)}">${bocca && a.bocca ? `<img class="op" src="${esc(a.bocca)}" alt="">` : ''}` : face(i);
+/* bocca che si muove col vocale: aperta quando la voce è forte, chiusa nelle pause */
+const ENV = new WeakMap(), AMP = new WeakMap(), FR = 0.04;
+function envelope(buf) {
+  if (AMP.has(buf)) return AMP.get(buf);
+  const d = buf.getChannelData(0), n = Math.round(FR * buf.sampleRate), e = [];
+  for (let k = 0; k < d.length; k += n) { let q = 0; const m = Math.min(d.length, k + n); for (let x = k; x < m; x++) q += d[x] * d[x]; e.push(Math.sqrt(q / (m - k))); }
+  const top = Math.max(...e) || 1, r = e.map(v => v / top);
+  AMP.set(buf, r); return r;
+}
+function mouth(buf) {  // per ogni 40 ms: bocca aperta sulle sillabe, chiusa nelle pause e nei cali di voce
+  if (ENV.has(buf)) return ENV.get(buf);
+  const e = envelope(buf), m = [];
+  for (let k = 0, run = 0; k < e.length; k++) {
+    const near = Math.max(...e.slice(Math.max(0, k - 3), k + 4));
+    let on = e[k] > 0.25 && e[k] > 0.55 * near;
+    if (on && run >= 4) on = false;   // dopo 160 ms aperta si chiude un attimo, sennò sembra un urlo fisso
+    run = on ? run + 1 : 0; m.push(on);
+  }
+  ENV.set(buf, m); return m;
+}
+function lips(card, buf, t) {
+  const ph = card.querySelector('.ph'); if (!ph.querySelector('img.op')) return;
+  const m = mouth(buf);
+  const step = () => {
+    const k = Math.floor((ctx.currentTime - t) / FR);
+    ph.classList.toggle('open', !!m[k]);
+    if (k < m.length) card._raf = setTimeout(step, FR * 1000); else ph.classList.remove('open');
+  };
+  step();
+}
 const nextClip = AMICI.map(() => 0);
 function renderFriends() {
   $('friends').innerHTML = AMICI.map((a, i) => `<div class="fr" data-i="${i}" style="--c:${FCOL[i % FCOL.length]}">
-    <button class="ph${a.foto ? ' img' : ''}" data-i="${i}" aria-label="Fai parlare ${esc(a.nome)}">${pic(a, i)}<span class="bub"></span></button>
+    <button class="ph${a.foto ? ' img' : ''}" data-i="${i}" aria-label="Fai parlare ${esc(a.nome)}">${pic(a, i, true)}<span class="bub"></span></button>
     <div class="nm">${esc(a.nome)}</div>
     ${a.vocali.length > 1 ? `<div class="clips">${a.vocali.map((v, j) => `<button data-i="${i}" data-j="${j}">${j + 1}</button>`).join('')}</div>` : ''}
   </div>`).join('');
@@ -700,6 +730,7 @@ function renderFriends() {
 let solo = null;  // il vocale fatto partire a mano: ne suona uno alla volta
 function quiet(card) {
   clearTimeout(card._t); card.classList.remove('talk');
+  clearTimeout(card._raf); card.querySelector('.ph').classList.remove('open');
   card.querySelectorAll('.clips button').forEach(b => b.classList.remove('on'));
 }
 function duck(t, dur) {  // mentre parla un amico la base si abbassa (-7 dB) e poi risale
@@ -721,6 +752,7 @@ function speak(i, j) {
   card.querySelector('.bub').textContent = AMICI[i].vocali.length > 1 ? j + 1 : '';
   card.querySelectorAll('.clips button').forEach((b, k) => b.classList.toggle('on', k === j));
   card.classList.add('talk');
+  if (dur) lips(card, solo.src.buffer, t);
   clearTimeout(card._t);
   card._t = setTimeout(() => quiet(card), ((t - ctx.currentTime) + dur) * 1000 + 80);
 }

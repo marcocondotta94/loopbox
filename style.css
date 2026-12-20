@@ -113,6 +113,8 @@ select{height:44px;border-radius:12px;background:var(--panel);border:0;padding:0
 .fr .ph{width:100%;aspect-ratio:1;border-radius:14px;background:var(--c);overflow:hidden;position:relative;display:block;transition:transform .1s}
 .fr .ph img,.fr .ph svg{width:100%;height:100%;object-fit:cover;display:block}
 .fr .ph.img{background:none}
+.fr .ph img.op{position:absolute;inset:0;opacity:0}
+.fr .ph.open img.op{opacity:1}
 .fr .ph:active{transform:scale(.96)}
 .fr.talk .ph{animation:wob .18s infinite alternate}
 .fr.talk .mouth{animation:talk .1s infinite alternate;transform-origin:50px 76px;transform-box:view-box}
