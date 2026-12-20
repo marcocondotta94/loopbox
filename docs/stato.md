@@ -12,7 +12,7 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
 - La schermata iniziale mostra tutti gli amici in cerchio, con Schiosse (`festeggiato: true` in `amici.js`) grande al centro. Commit `91aeac7`.
 - **Titolo: Choloopstation**, gioco di parole fra Cholo e Loop Station (`titolo` e `gioco` in `amici.js`). Su due righe, CHOLOOP / STATION: "CHO" arancio, "OP STATION" menta, le lettere in comune "LO" metà arancio sopra e metà menta sotto (`titleHTML` in `app.js`, classi `.tA` `.tAB` `.tB` in `style.css`; le lettere in comune le trova da sé). Anche in `<title>` e `manifest.webmanifest`. Il repo e l'indirizzo restano `loopbox`.
 - **La scheda Pad si chiama Drum Machine** (richiesta di Marco; nel codice resta `pad`). Con 4 schede ci sta su una riga; se andasse a capo, le icone della barra sono allineate in alto e restano in fila. Lo strumento "Pad" della Melodia è un'altra cosa e resta così.
-- **La scheda Amici si chiama Fioi** (pulsante in basso) e il titolo dentro è "I Fioi". Restano "amici" nella dedica della schermata iniziale ("fai parlare gli amici") e nel preset "Remix degli amici": chiesto a Marco se cambiarli, non ha risposto.
+- **La scheda Amici si chiama Fioi** (pulsante in basso) e il titolo dentro è "I Fioi". Resta "amici" nel preset "Remix degli amici": chiesto a Marco se cambiarlo, non ha risposto.
 - **Vocali veri**, tagliati dai vocali WhatsApp di Marco del 19 e 20 dicembre (in `Download/`). Il numero è quello del pulsante; il primo è anche quello che parte toccando la faccia e Schiosse 1 è il vocale della traccia Voce 1 del beat. I titoli in `amici.js` non si vedono nell'app, servono da promemoria.
 
   | Amico | Vocali, in ordine |
@@ -41,7 +41,7 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
 - **La bocca si muove mentre parlano** (idea di Marco). Per ogni amico c'è una seconda immagine con la bocca aperta, `amici/<nome>-bocca.webp`, indicata in `amici.js` con `bocca:`; ce l'hanno tutti e 15. Nella scheda Fioi le due immagini si alternano seguendo il volume del vocale: aperta sulle sillabe, chiusa nelle pause e nei cali, e dopo 160 ms aperta si chiude un attimo (`envelope`, `mouth`, `lips` in `app.js`, ogni 40 ms). Nella schermata iniziale le facce restano ferme. Le immagini aperte le fa Marco con Gemini (Nano Banana) partendo dalla caricatura; procedura qui sotto.
   - **Mbare**: la caricatura originale aveva già i denti, quindi Marco ha fatto anche una versione a bocca chiusa, che ora è `mbare.webp`.
   - **Schiosse**: la versione che parla è diversa anche fuori dalla bocca (fungo in mano invece che fra i denti, occhi dritti), quindi si alterna l'immagine intera (`--tutta`): il fungo salta fra bocca e mano. A Marco va bene così. Se un giorno non gli piace: fare con Gemini la stessa immagine a bocca chiusa e usarla come `schiosse.webp`.
-- **Tolta la scheda Loop** (looper della chitarra dal microfono, con metronomo e calibrazione del ritardo): a Marco sembrava troppo. Tolto anche il codice, non solo il pulsante; la dedica ora dice "Fai un beat, suona la drum machine e fai parlare gli amici." Se servisse, è nel commit `b1ba2fd`.
+- **Tolta la scheda Loop** (looper della chitarra dal microfono, con metronomo e calibrazione del ritardo): a Marco sembrava troppo. Tolto anche il codice, non solo il pulsante; nella schermata iniziale la dedica è solo "Buon Secret Santa!" e il pulsante si chiama "Suona!" (prima "Accendi"); tolto anche "Alza il volume. Su iPhone togli il silenzioso." Richieste di Marco Se servisse, è nel commit `b1ba2fd`.
 - **Latenza** (Marco: i suoni partono un po' dopo il tocco e la grafica non è a tempo col play):
   - La grafica (passo che si accende, bocca degli amici, registrazione dalla Drum Machine) seguiva `ctx.currentTime`, che è avanti rispetto a quello che si sente del ritardo d'uscita del telefono (su Android 50-100 ms). Ora segue `heard()` in `app.js`: `getOutputTimestamp`, o in mancanza `currentTime` meno `outputLatency` e `baseLatency`.
   - Nelle griglie di Beat e Melodia (e sui nomi delle tracce) il suono partiva al rilascio del dito (`click`): ora parte quando si appoggia (`pointerdown`). La cella invece cambia ancora al rilascio, così trascinando per scorrere non si scrive niente. Pad e tasti erano già su `pointerdown`.
@@ -50,13 +50,15 @@ LoopBox è il regalo di Secret Santa per **Schiosse** (soprannome: **Cholo**): u
 - **Melodia**: i nomi delle note a sinistra della griglia sono tasti che fanno sentire la nota senza scriverla. Marco aveva chiesto una tastiera stile FL Studio, poi ha preferito tenere le 8 righe della scala per semplicità.
 - L'app ricontrolla col server ogni vocale quando lo carica (`fetch(v.file, { cache: 'no-cache' })` in `app.js`), così un vocale cambiato non resta quello vecchio nella cache del browser.
 
+- **Biglietto da stampare** con il QR che apre l'app, nella cartella `biglietto/`, che git ignora perché il repo è pubblico: `biglietto-A6.pdf` (10,5 × 14,8 cm, per una busta C6) e `biglietto-A4.pdf` (lo stesso biglietto al centro di un A4, con i segni di taglio). Stile dell'app, con un filo di luci, stelle, neve, alberello, pacco e agrifoglio, e il testo dettato da Marco; al posto del titolo Choloopstation, che Marco ha voluto togliere, c'è "BUON / NATALE" nello stesso stile (l'A6 è quello da mandare all'edicola). Si rifà con `python biglietto/crea.py` partendo da `biglietto/modello.html` (usa Chrome senza interfaccia; il QR si controlla con `cv2.QRCodeDetector`). Le lettere "LO" metà arancio e metà menta qui sono due copie sovrapposte con `clip-path`, perché il `background-clip:text` dell'app nel PDF viene male.
+
 Online: vocali di Schiosse e correzione della cache (commit `83bca96`), documenti e strumenti (`13d4753`), vocali degli amici, numeri e un vocale alla volta (`41f11d7`), volume e tasti delle note (`838a68b`); titolo Choloopstation, Fioi e vocali del 20 dicembre (`0f4f074`); bocca che si muove e vocale di Mbare (`b1ba2fd`).
 
 ## Prossimo passo
 
 1. **Magari un vocale con parole per Mbare**, e altri vocali se Marco ne trova: li scarica da WhatsApp nei Download e dice cosa tenere. Procedura qui sotto.
 2. Eventuali ritocchi chiesti da Marco ascoltando dal telefono (tagli, ordine, volume).
-3. Da decidere: "amici" nella dedica e nel preset "Remix degli amici" (vedi sopra); più suoni di batteria (Idee aperte).
+3. Da decidere: "amici" nel preset "Remix degli amici" (vedi sopra); più suoni di batteria (Idee aperte).
 
 ## Come si preparano i vocali
 

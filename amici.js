@@ -13,7 +13,7 @@
 window.CONFIG = {
   titolo: 'Choloopstation',
   gioco: ['Cholo', 'Loop Station'],   // Cholo è il soprannome del festeggiato
-  dedica: 'Buon Secret Santa! Fai un beat, suona la drum machine e fai parlare gli amici.',
+  dedica: 'Buon Secret Santa!',
 };
 
 window.AMICI = [   // prima il festeggiato, poi gli altri in ordine alfabetico
