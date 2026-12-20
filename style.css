@@ -20,7 +20,7 @@ h1,h2{font-family:Bungee,Rubik,sans-serif;font-weight:400;margin:0;line-height:1
 header{padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;background:var(--bg);box-shadow:0 1px 0 #ffffff14}
 .row{display:flex;align-items:center;gap:10px}
 .row+.row{margin-top:8px}
-#title{font-size:24px;flex:1;color:var(--yel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title{font-size:19px;line-height:.98;flex:1;color:var(--yel)}
 .bpm{display:flex;align-items:center;background:var(--deep);border-radius:14px;padding:3px}
 .sq{width:38px;height:44px;border-radius:11px;font-size:22px;color:var(--dim)}
 .sq:active{background:var(--cell)}
@@ -174,7 +174,10 @@ nav button.on{color:var(--yel);background:#ffffff0d}
 @keyframes star{from{transform:rotate(-3deg)}to{transform:scale(1.06) rotate(3deg)}}
 .sp-faces svg,.sp-faces img{width:100%;height:100%;object-fit:cover}
 @keyframes bob{to{transform:translateY(-6px)}}
-#spTitle{font-size:48px;color:var(--yel)}
+#spTitle{font-size:46px;line-height:.98;color:var(--yel);text-align:left}
+/* titolo-gioco: CHOLO arancio, LOOP STATION menta, le lettere in comune metà e metà */
+.tA{color:var(--acc)} .tB{color:var(--mint)}
+.tAB{background:linear-gradient(var(--acc) 0 var(--cut,55%),var(--mint) 0);-webkit-background-clip:text;background-clip:text;color:transparent}
 #spDedica{font-size:17px;margin:0;max-width:34ch}
 .big{height:64px;padding:0 40px;border-radius:32px;background:var(--acc);color:#2a0f05;font:400 22px Bungee,sans-serif;box-shadow:0 5px 0 #b9411a}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b9411a}

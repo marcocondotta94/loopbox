@@ -765,7 +765,14 @@ $('layers').addEventListener('input', e => {
 
 /* splash + boot */
 document.title = CFG.titolo;
-$('title').textContent = CFG.titolo; $('spTitle').textContent = CFG.titolo; $('spDedica').textContent = CFG.dedica;
+function titleHTML() {  // es. Cholo + Loop Station: CHO + LO (in comune, colorato a metà) + OP / STATION
+  const [a, b] = CFG.gioco || [];
+  if (!a || !b) return esc(CFG.titolo);
+  let k = Math.min(a.length, b.length);
+  while (k && a.slice(-k).toLowerCase() !== b.slice(0, k).toLowerCase()) k--;
+  return `<span class="tA">${esc(a.slice(0, a.length - k))}</span><span class="tAB">${esc(a.slice(a.length - k))}</span><span class="tB">${b.slice(k).split(' ').map(esc).join('<br>')}</span>`;
+}
+for (const id of ['title', 'spTitle']) { $(id).innerHTML = titleHTML(); $(id).setAttribute('aria-label', CFG.titolo); } $('spDedica').textContent = CFG.dedica;
 { // tutti gli amici in cerchio, il festeggiato grande al centro
   const fi = AMICI.findIndex(a => a.festeggiato), ring = AMICI.map((a, i) => i).filter(i => i !== fi);
   const rs = Math.min(19, 73.6 * Math.sin(Math.PI / Math.max(ring.length, 2)));   // diametro in % del cerchio, senza sovrapposizioni
