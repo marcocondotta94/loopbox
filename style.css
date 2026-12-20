@@ -139,29 +139,9 @@ select{height:44px;border-radius:12px;background:var(--panel);border:0;padding:0
 .tune input[type=range]::-webkit-slider-runnable-track{background:var(--cell)}
 .tune input[type=range]::-moz-range-track{background:var(--cell)}
 
-/* looper */
-.recbtn{width:100%;height:96px;border-radius:22px;background:var(--panel);display:flex;align-items:center;justify-content:center;gap:14px;
-  font:400 26px Bungee,sans-serif;position:relative;overflow:hidden;box-shadow:inset 0 -5px 0 #0003}
-.recbtn .dot{width:30px;height:30px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 5px #ff5c8a33}
-.recbtn i{position:absolute;left:0;bottom:0;height:6px;width:0;background:var(--pink)}
-.recbtn.armed{background:#5a3a14}.recbtn.armed .dot{animation:blink .5s infinite alternate}
-.recbtn.rec{background:#6b1f33}.recbtn.rec .dot{background:#fff}
-@keyframes blink{to{opacity:.2}}
-.status{min-height:44px;color:var(--dim);font-size:14px;margin:10px 2px}
-.layers{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
-.layers li{background:var(--panel);border-radius:14px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:8px}
-.layers b{font-weight:500;font-size:14px;width:64px}
-.layers li.muted{opacity:.45}
-.opts{background:var(--deep);border-radius:16px;padding:6px 12px 10px;margin-bottom:12px}
-.latrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
-.latrow span{width:100%;color:var(--dim)}
-.opts input[type=range]::-webkit-slider-runnable-track{background:var(--cell)}
-.opts input[type=range]::-moz-range-track{background:var(--cell)}
-.latrow output{width:56px;font-size:13px;text-align:right}
-
 /* nav */
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);background:var(--deep)}
-nav button{display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--dim);padding:6px 0;border-radius:12px;min-height:52px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);background:var(--deep)}
+nav button{display:grid;justify-items:center;align-content:start;gap:3px;font-size:11.5px;line-height:1.15;text-align:center;color:var(--dim);padding:6px 0;border-radius:12px;min-height:52px}
 nav svg{width:24px;height:24px;fill:currentColor;stroke:currentColor}
 nav button.on{color:var(--yel);background:#ffffff0d}
 

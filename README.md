@@ -1,6 +1,6 @@
 # LoopBox
 
-Mini groovebox per smartphone: beat a 16 passi, melodie, pad dal vivo, loop della chitarra dal microfono e la sezione **Amici** con caricature che parlano.
+Mini groovebox per smartphone: beat a 16 passi, melodie, drum machine dal vivo e la sezione **Fioi** con le caricature degli amici che parlano.
 
 È una web app statica (HTML/CSS/JS, nessuna build). Si apre dal browser e si può aggiungere alla schermata Home.
 
@@ -14,7 +14,7 @@ Se `foto` è `null` compare una faccina disegnata; se `file` è `null` parte una
 ## Provarla in locale
 
 ```bash
-python3 -m http.server 8000
+python strumenti/server.py
 ```
 
-Poi apri http://localhost:8000. Il microfono funziona solo su `localhost` o su HTTPS (es. GitHub Pages).
+Poi apri http://localhost:8765 (il server non tiene copie in cache, così le modifiche si vedono subito).

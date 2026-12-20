@@ -50,7 +50,7 @@ function applyPreset(s, k) {
 function defState() {
   const s = { bpm: 120, swing: 0, tracks: {}, mute: {}, vox: { v1: '0:0', v2: AMICI.length > 1 ? '1:0' : '0:0' },
     mel: { inst: 'bass', root: 9, scale: 'minpent', grid: [] }, sel: 'kick', tab: 'beat', page: 0,
-    loopBars: 2, lat: null, padInst: 'pluck', metro: false, tune: false, tuneAmt: 100 };
+    padInst: 'pluck', tune: false, tuneAmt: 100 };
   applyPreset(s, 'house');
   return s;
 }
@@ -68,7 +68,7 @@ function save() {
 window.claude?.hot?.snapshot?.(() => ({ S }));
 
 /* ---------------- audio engine ---------------- */
-let ctx, out, filt, drumBus, synthBus, voxBus, loopBus, dSend, delay, noiseBuf;
+let ctx, out, filt, drumBus, synthBus, voxBus, dSend, delay, noiseBuf;
 const CLIPS = {};
 const live = new Set();
 
@@ -81,7 +81,7 @@ function initAudio() {
   filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 20000; filt.Q.value = 0.7;
   filt.connect(comp).connect(out).connect(ctx.destination);
   const bus = v => { const g = ctx.createGain(); g.gain.value = v; g.base = v; g.connect(filt); return g; };
-  drumBus = bus(0.9); synthBus = bus(0.55); voxBus = bus(0.9); loopBus = bus(1);
+  drumBus = bus(0.9); synthBus = bus(0.55); voxBus = bus(0.9);
   delay = ctx.createDelay(2);
   const fb = ctx.createGain(); fb.gain.value = 0.35;
   const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2800;
@@ -175,7 +175,6 @@ function playClip(key, t, v = 1) {
   s.start(t); track(s); playClip.src = s;
   return buf.duration;
 }
-function click(t, hi) { tone(t, 'square', hi ? 1800 : 1200, hi ? 1800 : 1200, 0.01, 0.04, 0.25, synthBus); }
 function trigger(id, t) {
   const tr = TRACKS.find(x => x.id === id);
   if (tr.vox) return playClip(S.vox[id], t, 0.9);
@@ -240,7 +239,12 @@ async function loadClips(onProg) {
   let done = 0;
   await Promise.all(all.map(async ([i, j, v]) => {
     let buf;
-    if (v.file) { try { buf = tidy(await decode(await (await fetch(v.file, { cache: 'no-cache' })).arrayBuffer())); } catch (e) { console.warn('vocale non caricato', v.file, e); } }
+    for (let k = 0; v.file && !buf && k < 3; k++) {  // sul telefono ogni tanto un download fallisce: si riprova prima della vocina finta
+      const ab = new AbortController(), to = setTimeout(() => ab.abort(), 10000);   // un download appeso non blocca il caricamento
+      try { const r = await fetch(v.file, { cache: 'no-cache', signal: ab.signal }); if (!r.ok) throw new Error(r.status); buf = tidy(await decode(await r.arrayBuffer())); }
+      catch (e) { console.warn('vocale non caricato', v.file, 'tentativo', k + 1, e); await new Promise(r => setTimeout(r, 400 * (k + 1))); }
+      finally { clearTimeout(to); }
+    }
     if (!buf) buf = await gibberish(i * 13 + j * 5 + 1);
     CLIPS[`${i}:${j}`] = { buf, a: i, j };
     onProg(++done, all.length);
@@ -342,9 +346,9 @@ function tuneInfoUI() {
 let playing = false, nextT = 0, step = 0, bar = 0, timer = 0;
 let curStep = -1, curT = 0;
 const uiQ = [];
-function start(countIn = false) {
+function start() {
   if (playing) return;
-  playing = true; step = 0; bar = countIn ? -1 : 0; nextT = ctx.currentTime + 0.08;
+  playing = true; step = 0; bar = 0; nextT = ctx.currentTime + 0.08;
   timer = setInterval(sched, 25); sched();
   document.body.classList.add('playing');
 }
@@ -352,7 +356,6 @@ function stop() {
   playing = false; clearInterval(timer); uiQ.length = 0;
   for (const n of live) { try { n.stop(); } catch (e) { } }
   live.clear();
-  if (L.state !== 'idle' && L.state !== 'calib') { L.state = 'idle'; recUI(); status('Registrazione annullata.'); }
   curStep = -1; showStep(-1);
   document.body.classList.remove('playing');
 }
@@ -366,19 +369,22 @@ function sched() {
   }
 }
 function playStep(s, t) {
-  if (bar < 0) { if (s % 4 === 0) click(t, s === 0); return; }
-  if (S.metro && s % 4 === 0) click(t, s === 0);
   for (const tr of TRACKS) if (S.tracks[tr.id][s] && !S.mute[tr.id]) trigger(tr.id, t);
   for (let d = 0; d < 8; d++) if (S.mel.grid[d][s]) {
     let len = 1; while (s + len < STEPS && S.mel.grid[d][s + len] && S.mel.inst !== 'pluck') len++;
     if (s > 0 && S.mel.grid[d][s - 1] && S.mel.inst !== 'pluck') continue;   // tied note: already playing
     synth(t, noteOf(d), S.mel.inst, len * stepDur() * 0.92);
   }
-  if (s === 0) loopBar(t);
 }
 function noteOf(d, inst = S.mel.inst) {
   const sc = SCALE[S.mel.scale].s;
   return INST[inst].base + S.mel.root + sc[d % sc.length] + 12 * Math.floor(d / sc.length);
+}
+function heard() {  // il tempo audio che esce adesso dall'altoparlante: currentTime è avanti del ritardo d'uscita (su Android 50-100 ms)
+  const o = ctx.getOutputTimestamp && ctx.getOutputTimestamp();
+  const t = o && o.contextTime > 0 ? o.contextTime + Math.max(0, performance.now() - o.performanceTime) / 1000
+    : ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
+  return Math.min(t, ctx.currentTime);
 }
 function nextStepTime() {  // time of the next 16th from now, for quantised live triggers
   if (!playing || curStep < 0) return ctx.currentTime;
@@ -386,127 +392,6 @@ function nextStepTime() {  // time of the next 16th from now, for quantised live
   while (t < ctx.currentTime + 0.01) t += sd;
   return t;
 }
-
-/* ---------------- looper ---------------- */
-const L = { state: 'idle', layers: [], stream: null, proc: null, chunks: [], recStart: 0, recEnd: 0, phase: 0, id: 0 };
-const barDur = () => stepDur() * STEPS;
-function loopBar(t) {
-  const n = S.loopBars;
-  for (const ly of L.layers) {
-    if (ly.mute || (((bar - ly.phase) % n) + n) % n) continue;
-    startLayer(ly, t, 0);
-  }
-  if (L.state === 'armed') {
-    L.state = 'rec'; L.recStart = t; L.recEnd = t + n * barDur(); L.phase = bar % n;
-    setTimeout(recUI, Math.max(0, (t - ctx.currentTime) * 1000));
-  }
-}
-function startLayer(ly, t, off) {
-  const s = ctx.createBufferSource(); s.buffer = ly.buf; s.playbackRate.value = S.bpm / ly.bpm;
-  s.connect(ly.g); s.start(t, off); track(s); ly.src = s;
-}
-async function openMic() {
-  if (L.stream) return true;
-  try {
-    L.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch (e) {
-    status('Microfono non disponibile. Apri l\'app dal link del QR e consenti il microfono.');
-    return false;
-  }
-  const src = ctx.createMediaStreamSource(L.stream);
-  const bs = 2048, proc = ctx.createScriptProcessor(bs, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
-  proc.onaudioprocess = e => {
-    if (L.state === 'idle') return;
-    const t = (e.playbackTime || ctx.currentTime) - 2 * bs / ctx.sampleRate;
-    L.chunks.push([t, new Float32Array(e.inputBuffer.getChannelData(0))]);
-    if (L.state === 'armed') { while (L.chunks.length > 60) L.chunks.shift(); }
-  };
-  src.connect(proc); proc.connect(mute).connect(ctx.destination);
-  L.proc = proc;
-  return true;
-}
-function extract(from, dur) {  // samples starting at ctx time `from`
-  const sr = ctx.sampleRate, n = Math.round(dur * sr), outA = new Float32Array(n);
-  for (const [t, d] of L.chunks) {
-    const off = Math.round((t - from) * sr);
-    for (let i = 0; i < d.length; i++) { const k = off + i; if (k >= 0 && k < n) outA[k] = d[i]; }
-  }
-  return outA;
-}
-async function recPress() {
-  if (L.state === 'calib') return;
-  if (L.state === 'armed' || L.state === 'rec') { L.state = 'idle'; L.chunks = []; recUI(); status('Registrazione annullata.'); return; }
-  if (!(await openMic())) return;
-  L.chunks = []; L.state = 'armed';
-  if (!playing) { start(true); status('Conteggio… 1, 2, 3, 4'); }
-  else status('Parto alla prossima battuta…');
-  recUI();
-}
-function recTick() {
-  if (L.state !== 'rec') return;
-  const p = (ctx.currentTime - L.recStart) / (L.recEnd - L.recStart);
-  $('recProg').style.width = Math.max(0, Math.min(1, p)) * 100 + '%';
-  if (p > 0 && p < 1) status('Registro… suona!');
-  const lat = S.lat / 1000;
-  if (ctx.currentTime < L.recEnd + lat + 0.12) return;
-  const dur = L.recEnd - L.recStart, data = extract(L.recStart + lat, dur);
-  let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v));
-  const fade = Math.min(256, data.length / 4);
-  for (let i = 0; i < fade; i++) { data[i] *= i / fade; data[data.length - 1 - i] *= i / fade; }
-  if (peak > 0.001) { const k = Math.min(8, 0.8 / peak); for (let i = 0; i < data.length; i++) data[i] *= k; }
-  const buf = ctx.createBuffer(1, data.length, ctx.sampleRate); buf.getChannelData(0).set(data);
-  const g = ctx.createGain(); g.gain.value = 0.9; g.connect(loopBus);
-  const ly = { id: ++L.id, buf, g, bpm: S.bpm, phase: L.phase, mute: false, vol: 90 };
-  L.layers.push(ly);
-  // the new cycle already began at recEnd: join it mid-way
-  const now = ctx.currentTime + 0.03;
-  if (playing) startLayer(ly, now, (now - L.recEnd) * (S.bpm / ly.bpm));
-  L.state = 'idle'; L.chunks = [];
-  recUI(); renderLayers();
-  status(peak < 0.01 ? 'Loop registrato, ma il microfono ha sentito pochissimo.' : `Livello ${L.layers.length} registrato. Premi REC per sovrapporne un altro.`);
-}
-function recUI() {
-  const b = $('recBtn');
-  b.className = 'recbtn ' + (L.state === 'armed' ? 'armed' : L.state === 'rec' ? 'rec' : '');
-  $('recTxt').textContent = L.state === 'armed' ? 'PRONTO…' : L.state === 'rec' ? 'REC' : L.state === 'calib' ? 'CALIBRO…' : 'REC';
-  if (L.state !== 'rec') $('recProg').style.width = '0';
-  renderLoopBars();
-}
-function renderLayers() {
-  $('layers').innerHTML = L.layers.map((ly, i) => `<li class="${ly.mute ? 'muted' : ''}" data-id="${ly.id}">
-    <b>Livello ${i + 1}</b><input type="range" min="0" max="120" value="${ly.vol}" data-act="vol" aria-label="Volume livello ${i + 1}">
-    <button class="chip ${ly.mute ? 'on' : ''}" data-act="mute">Muto</button><button class="chip" data-act="del" aria-label="Elimina">✕</button></li>`).join('');
-}
-function renderLoopBars() {
-  for (const b of $('loopBars').children) { b.classList.toggle('on', +b.dataset.b === S.loopBars); b.disabled = L.layers.length > 0 || L.state !== 'idle'; }
-}
-async function calibrate() {
-  if (L.state !== 'idle') return;
-  if (playing) stop();
-  if (!(await openMic())) return;
-  L.state = 'calib'; L.chunks = []; recUI(); status('Calibro: stai in silenzio, 4 click in arrivo…');
-  const t0 = ctx.currentTime + 0.4, gap = 0.45, times = [];
-  for (let k = 0; k < 4; k++) { const t = t0 + k * gap; times.push(t); tone(t, 'square', 1500, 1500, 0.01, 0.03, 0.9, out); }
-  await new Promise(r => setTimeout(r, (0.4 + 4 * gap + 0.7) * 1000));
-  const res = [];
-  for (const t of times) {
-    const d = extract(t - 0.02, gap - 0.04);
-    let base = 0; for (let i = 0; i < 0.015 * ctx.sampleRate; i++) base = Math.max(base, Math.abs(d[i]));
-    let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
-    if (peak < 0.02 || peak < base * 4) continue;
-    const thr = Math.max(base * 3, peak * 0.3);
-    const i = d.findIndex(v => Math.abs(v) > thr);
-    if (i >= 0) res.push(i / ctx.sampleRate - 0.02);
-  }
-  L.state = 'idle'; L.chunks = []; recUI();
-  if (res.length < 2) { status('Non ho sentito i click: alza il volume e riprova (senza cuffie).'); return; }
-  res.sort((a, b) => a - b);
-  S.lat = Math.round(Math.max(0, Math.min(0.5, res[res.length >> 1])) * 1000);
-  $('lat').value = S.lat; latUI(); save();
-  status(`Fatto! Ritardo misurato: ${S.lat} ms.`);
-}
-function latUI() { $('latOut').textContent = S.lat + ' ms'; }
-function status(t) { $('loopStatus').textContent = t; }
 
 /* ---------------- UI ---------------- */
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1600); }
@@ -521,9 +406,8 @@ function showStep(s) {
 function frame() {
   if (ctx) {
     let ch = false;
-    while (uiQ.length && uiQ[0][1] <= ctx.currentTime) { [curStep, curT] = uiQ.shift(); ch = true; }
+    while (uiQ.length && uiQ[0][1] <= heard()) { [curStep, curT] = uiQ.shift(); ch = true; }
     if (ch && playing) showStep(curStep);
-    recTick();
   }
   requestAnimationFrame(frame);
 }
@@ -537,7 +421,7 @@ function setTab(t) {
 $('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
 
 function bpmUI() { $('bpmOut').textContent = S.bpm; }
-function setBpm(v) { S.bpm = Math.max(60, Math.min(180, Math.round(v))); bpmUI(); if (ctx) setDelay(); for (const ly of L.layers) if (ly.src) ly.src.playbackRate.value = S.bpm / ly.bpm; save(); }
+function setBpm(v) { S.bpm = Math.max(60, Math.min(180, Math.round(v))); bpmUI(); if (ctx) setDelay(); save(); }
 let rep;
 for (const [id, d] of [['bpmDown', -1], ['bpmUp', 1]]) {
   const b = $(id);
@@ -586,13 +470,18 @@ function renderBeat() {
 $('tracks').addEventListener('click', e => {
   const b = e.target.closest('.trk'); if (!b) return;
   S.sel = b.dataset.t; renderBeat();
-  if (ctx && !playing) trigger(S.sel, ctx.currentTime);
+});
+// il suono parte quando si appoggia il dito (pointerdown); la cella cambia al rilascio (click), così trascinando per scorrere non si scrive niente
+$('tracks').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.trk'); if (b && ctx && !playing) trigger(b.dataset.t, ctx.currentTime);
+});
+$('grid').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.st'); if (b && ctx && !playing && !S.tracks[S.sel][+b.dataset.s]) trigger(S.sel, ctx.currentTime);
 });
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.st'); if (!b) return;
   const s = +b.dataset.s, a = S.tracks[S.sel];
   a[s] = a[s] ? 0 : 1;
-  if (a[s] && ctx && !playing) trigger(S.sel, ctx.currentTime);
   renderBeat();
 });
 $('mute').addEventListener('click', () => { S.mute[S.sel] = !S.mute[S.sel]; renderBeat(); });
@@ -626,6 +515,8 @@ function renderMel() {
   save();
 }
 $('mgrid').addEventListener('pointerdown', e => {  // il nome della nota a sinistra la fa sentire, senza scriverla
+  const m = e.target.closest('.mc');
+  if (m && ctx && !playing && !S.mel.grid[+m.dataset.d][+m.dataset.s]) synth(ctx.currentTime, noteOf(+m.dataset.d), S.mel.inst, 0.25);
   const b = e.target.closest('.ml'); if (!b || !ctx) return;
   e.preventDefault(); flash(b);
   synth(ctx.currentTime, noteOf(+b.dataset.d), S.mel.inst, 0.35);
@@ -634,7 +525,6 @@ $('mgrid').addEventListener('click', e => {
   const b = e.target.closest('.mc'); if (!b) return;
   const d = +b.dataset.d, s = +b.dataset.s, r = S.mel.grid[d];
   r[s] = r[s] ? 0 : 1;
-  if (r[s] && ctx && !playing) synth(ctx.currentTime, noteOf(d), S.mel.inst, 0.25);
   renderMel();
 });
 
@@ -643,7 +533,7 @@ $('dpads').innerHTML = TRACKS.map(t => `<button class="pad" data-t="${t.id}" sty
 function flash(el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 110); }
 function recQuant() {  // nearest step to "now" while playing
   if (!playing || curStep < 0) return -1;
-  const k = Math.round((ctx.currentTime - curT) / stepDur());
+  const k = Math.round((heard() - curT) / stepDur());
   return ((curStep + k) % STEPS + STEPS) % STEPS;
 }
 $('dpads').addEventListener('pointerdown', e => {
@@ -713,7 +603,7 @@ function lips(card, buf, t) {
   const ph = card.querySelector('.ph'); if (!ph.querySelector('img.op')) return;
   const m = mouth(buf);
   const step = () => {
-    const k = Math.floor((ctx.currentTime - t) / FR);
+    const k = Math.floor((heard() - t) / FR);
     ph.classList.toggle('open', !!m[k]);
     if (k < m.length) card._raf = setTimeout(step, FR * 1000); else ph.classList.remove('open');
   };
@@ -734,7 +624,7 @@ function quiet(card) {
   card.querySelectorAll('.clips button').forEach(b => b.classList.remove('on'));
 }
 function duck(t, dur) {  // mentre parla un amico la base si abbassa (-7 dB) e poi risale
-  for (const b of [drumBus, synthBus, loopBus]) {
+  for (const b of [drumBus, synthBus]) {
     b.gain.cancelScheduledValues(t);
     b.gain.setTargetAtTime(b.base * 0.45, t, 0.02);
     b.gain.setTargetAtTime(b.base, t + dur, 0.15);
@@ -776,25 +666,6 @@ $('random').addEventListener('click', () => {
   $('friends').querySelector(`.fr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 });
 
-/* loop tab */
-$('loopBars').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { S.loopBars = +b.dataset.b; renderLoopBars(); save(); } });
-$('recBtn').addEventListener('click', () => { if (ctx) recPress(); });
-$('calib').addEventListener('click', () => { if (ctx) calibrate(); });
-$('metro').checked = !!S.metro;
-$('metro').addEventListener('change', e => { S.metro = e.target.checked; save(); });
-$('lat').addEventListener('input', e => { S.lat = +e.target.value; latUI(); save(); });
-$('layers').addEventListener('click', e => {
-  const b = e.target.closest('button'), li = e.target.closest('li'); if (!b || !li) return;
-  const i = L.layers.findIndex(x => x.id === +li.dataset.id), ly = L.layers[i];
-  if (b.dataset.act === 'mute') { ly.mute = !ly.mute; if (ly.mute && ly.src) try { ly.src.stop(); } catch (x) { } }
-  if (b.dataset.act === 'del') { if (ly.src) try { ly.src.stop(); } catch (x) { } ly.g.disconnect(); L.layers.splice(i, 1); status(L.layers.length ? '' : 'Premi REC: parte 1 battuta di conteggio, poi registra il loop.'); }
-  renderLayers(); renderLoopBars();
-});
-$('layers').addEventListener('input', e => {
-  const li = e.target.closest('li'); if (!li) return;
-  const ly = L.layers.find(x => x.id === +li.dataset.id); ly.vol = +e.target.value; ly.g.gain.value = ly.vol / 100;
-});
-
 /* splash + boot */
 document.title = CFG.titolo;
 function titleHTML() {  // es. Cholo + Loop Station: CHO + LO (in comune, colorato a metà) + OP / STATION
@@ -822,14 +693,12 @@ $('start').addEventListener('click', async () => {
     await loadClips((d, n) => { $('spLoad').textContent = `Carico i vocali ${d}/${n}`; });
     tuneInfoUI(); retune();
   } catch (e) { console.error(e); $('spLoad').textContent = 'Errore audio: ' + e.message; b.disabled = false; return; }
-  if (S.lat == null) S.lat = Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000 + 60);
-  $('lat').value = S.lat; latUI();
   $('splash').classList.add('gone');
   DRUM.kick(ctx.currentTime + 0.02);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) ctx.resume(); });
 
-bpmUI(); renderBeat(); renderMel(); renderKeys(); renderFriends(); renderLayers(); renderLoopBars(); setTab(S.tab || 'beat');
+bpmUI(); renderBeat(); renderMel(); renderKeys(); renderFriends(); setTab($('tab-' + S.tab) ? S.tab : 'beat');
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) {
   navigator.serviceWorker.register('sw.js').catch(() => { });

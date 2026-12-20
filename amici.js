@@ -13,7 +13,7 @@
 window.CONFIG = {
   titolo: 'Choloopstation',
   gioco: ['Cholo', 'Loop Station'],   // Cholo è il soprannome del festeggiato
-  dedica: 'Buon Secret Santa! Fai un beat, metti in loop la chitarra e fai parlare gli amici.',
+  dedica: 'Buon Secret Santa! Fai un beat, suona la drum machine e fai parlare gli amici.',
 };
 
 window.AMICI = [   // prima il festeggiato, poi gli altri in ordine alfabetico
@@ -33,7 +33,9 @@ window.AMICI = [   // prima il festeggiato, poi gli altri in ordine alfabetico
     { titolo: 'Capisci?', file: 'amici/della-capisci.mp3' },
   ]},
   { nome: 'Fabri', foto: 'amici/fabri.webp', bocca: 'amici/fabri-bocca.webp', vocali: [
+    { titolo: 'Ma quanto ebete bisogna essere', file: 'amici/fabri-ebete.mp3' },
     { titolo: 'Vocale 1', file: 'amici/fabri-1.mp3' },
+    { titolo: 'Non so neanche come descriverti', file: 'amici/fabri-descriverti.mp3' },
     { titolo: 'Vocale 2', file: 'amici/fabri-2.mp3' },
   ]},
   { nome: 'Fracca', foto: 'amici/fracca.webp', bocca: 'amici/fracca-bocca.webp', vocali: [
